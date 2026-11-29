@@ -42,7 +42,7 @@ request_budget_scan = { src = "scripts/request_budget_scan.py", sha = "5ba99b0a0
 ratchet_baseline = { src = "scripts/ratchet_baseline.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/ratchet_baseline.py" }
 personal_data_ratchet = { src = "scripts/personal_data_ratchet.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "scripts/personal_data_ratchet.py" }
 fleet_glossary = { src = "docs/fleet-glossary.md", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "docs/fleet-glossary.md" }
-glossary_ratchet = { src = "scripts/glossary_ratchet.py", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "scripts/glossary_ratchet.py" }
+glossary_ratchet = { src = "scripts/glossary_ratchet.py", sha = "dae54909419be4d63b1aca69552535eed3187073", dest = "scripts/glossary_ratchet.py" }
 
 [docs_ratchet]
 enabled  = true

@@ -2,7 +2,7 @@
 
 The words every fleet repo shares: one name per thing, in code, UI text, docs and issue titles. Read it, and the repo's own `GLOSSARY.md`, before naming anything. A repo glossary adds the app's own words and never defines one of these again.
 
-This file is a vendored component (manifest key `fleet_glossary`): edit it in project-scaffolding only, then re-vendor it. Every casing of a term is the same term (`session host`, `session_host`, `SessionHost`, `SESSION_HOST`, `session-host`). A word under _Avoid_ is checked by the [glossary ratchet](glossary-ratchet.md). The format is in [glossary.md](glossary.md).
+This file is a vendored component (manifest key `fleet_glossary`): edit it in project-scaffolding only, then re-vendor it. Every casing of a term is the same term (`session host`, `session_host`, `SessionHost`, `SESSION_HOST`, `session-host`). A word under _Avoid_ is checked by the [glossary ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/glossary-ratchet.md). The format is in [glossary.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/glossary.md).
 
 ## Core
 

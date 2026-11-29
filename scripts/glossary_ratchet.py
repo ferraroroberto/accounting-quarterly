@@ -21,7 +21,9 @@ lines (docs/glossary.md). This stage reads both and checks four rules:
     again. Never baselined.
 
 Terms compare by their words, whatever the casing or separator: `Session
-host`, `session_host`, `SessionHost` and `session-host` are one term.
+host`, `session_host`, `SessionHost` and `session-host` are one term. Text
+inside a closed HTML comment is not read, so a commented-out entry never
+counts.
 
 Opt-in, per adopter, in its own `.fleet.toml`:
 
@@ -104,6 +106,9 @@ _BARE_TERM = re.compile(r"^\*\*[^*]+\*\*\s*:?\s*\\?\s*$")
 _FIELD = re.compile(r"^_([A-Za-z][A-Za-z ]*)_:\s*(.*?)\s*\\?\s*$")
 FIELDS = ("Avoid", "Spellings")
 _FENCE = re.compile(r"^\s*(```|~~~)")
+# A closed HTML comment. Fenced blocks and code spans are matched first (group 1) so a `<!--` in them stays
+# literal, and an unclosed one matches nothing: a typo must not silently drop every entry below it.
+_HIDDEN = re.compile(r"(^[ \t]*(?:```|~~~).*?(?:\n[ \t]*(?:```|~~~)|\Z)|`[^`\n]*`)|<!--.*?-->", re.M | re.S)
 # A full stop ends a sentence unless it closes a common abbreviation.
 _SENTENCE_END = re.compile(r"(?<!\be\.g)(?<!\bi\.e)(?<!\betc)(?<!\bvs)[.!?](?=\s|$)")
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
@@ -256,12 +261,17 @@ def _close(entry: Entry | None, gloss: Glossary) -> None:
     gloss.entries.append(entry)
 
 
+def _without_comments(text: str) -> str:
+    """The text as it renders: HTML comments blanked, their newlines kept so line numbers hold."""
+    return _HIDDEN.sub(lambda m: m.group(1) or "\n" * m.group(0).count("\n"), text)
+
+
 def parse_glossary(text: str, path: str) -> Glossary:
     """Entries and format problems; an entry runs from its `**Term**:` line to the next one or a heading."""
     gloss = Glossary(path)
     entry: Entry | None = None
     fenced = False
-    for number, line in enumerate(text.splitlines(), 1):
+    for number, line in enumerate(_without_comments(text).splitlines(), 1):
         if _FENCE.match(line):
             fenced = not fenced
             continue

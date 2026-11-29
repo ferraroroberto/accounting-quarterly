@@ -148,6 +148,7 @@ Invoke-Stage "doc-refs ratchet" { & $py "scripts/doc_refs_ratchet.py" }
 Invoke-Stage "dead-code ratchet" { & $py "scripts/dead_code_ratchet.py" }
 # Not path-routed: a loop or poll added in one file counts against the whole tree.
 Invoke-Stage "request budget ratchet" { & $py "scripts/request_budget_ratchet.py" }
+Invoke-Stage "glossary ratchet" { & $py "scripts/glossary_ratchet.py" }
 # Runtime write probe, first half: what already sits untracked or ignored under
 # the code folders, so the probe after the tests names only what they wrote.
 $runtimeSnapshot = Join-Path ([IO.Path]::GetTempPath()) "runtime-write-snapshot-$PID.json"

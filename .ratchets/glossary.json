@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": "README.md", "counts": {"avoided-word": 1}},
+    {"key": "docs/project-structure.md", "counts": {"avoided-word": 1}},
+    {"key": "scripts/verify-before-ship.ps1", "counts": {"avoided-word": 1}},
+    {"key": "tests/ratchets/test_gate_ratchet_stages.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/ratchets/test_gate_result.py", "counts": {"avoided-word": 1}}
+  ]
+}

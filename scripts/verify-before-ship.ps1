@@ -57,7 +57,13 @@
                          folder, beyond .runtime-write-ratchet-baseline.json, fails;
                          a new target it cannot resolve is exit 3 (not confirmed),
                          which fails, never a pass. Runs after the conventions ratchet.
-      11. pytest       - the unit suite, bracketed by the runtime write probe
+      10b. personal data ratchet - a local user path, a personal email address, the
+                         owner's handle or a word from the machine-local term list in
+                         a tracked file (LICENSE left out), beyond
+                         .ratchets/personal-data.json, fails. Whole tree, never
+                         routed; no term list to read is exit 3 (not confirmed),
+                         which fails, never a pass.
+      11. pytest      - the unit suite, bracketed by the runtime write probe
                          (--snapshot before, --probe after): any untracked or ignored
                          file the tests left under a code folder fails
 
@@ -149,6 +155,8 @@ Invoke-Stage "dead-code ratchet" { & $py "scripts/dead_code_ratchet.py" }
 # Not path-routed: a loop or poll added in one file counts against the whole tree.
 Invoke-Stage "request budget ratchet" { & $py "scripts/request_budget_ratchet.py" }
 Invoke-Stage "glossary ratchet" { & $py "scripts/glossary_ratchet.py" }
+# Not path-routed: any tracked file can carry personal data. Exit 3 (no term list) fails here too.
+Invoke-Stage "personal data ratchet" { & $py "scripts/personal_data_ratchet.py" }
 # Runtime write probe, first half: what already sits untracked or ignored under
 # the code folders, so the probe after the tests names only what they wrote.
 $runtimeSnapshot = Join-Path ([IO.Path]::GetTempPath()) "runtime-write-snapshot-$PID.json"

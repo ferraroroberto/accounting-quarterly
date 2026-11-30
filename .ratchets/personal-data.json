@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": ".claude/commands/gestor.md", "counts": {"term-app": 1}},
+    {"key": "scripts/verify-before-ship.ps1", "counts": {"term-app": 1}},
+    {"key": "tests/conftest.py", "counts": {"personal-email": 1}},
+    {"key": "tests/tax/test_tax_engine.py", "counts": {"personal-email": 4, "term-app": 3}},
+    {"key": "tests/test_classifier.py", "counts": {"personal-email": 6, "term-app": 1}},
+    {"key": "tests/test_database.py", "counts": {"term-app": 1}},
+    {"key": "tests/test_stripe_eu_b2c_reclassify.py", "counts": {"personal-email": 10, "term-app": 2}},
+    {"key": "tests/test_tax_validation_view.py", "counts": {"term-app": 1}}
+  ]
+}

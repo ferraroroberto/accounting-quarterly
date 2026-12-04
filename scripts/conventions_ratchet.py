@@ -23,10 +23,11 @@ The rules (each one quotes its global-instruction line in docs/conventions-ratch
   * `git-wrapper` -- a spawn whose program is literally `git` outside the
     repo's declared wrapper (`git_wrappers`);
   * `password-input-vendored` -- a password input (`type="password"` or a JS spelling of it)
-    in a web file (`WEB_SUFFIXES`, never `.py`) outside a `_vendored/sign-in/`
+    in a web file (`WEB_SUFFIXES` bar `.css`, never `.py`) outside a `_vendored/sign-in/`
     folder: every app's sign-in goes through the one vendored component;
   * `nav-standalone-head` -- a web page linking the vendored nav's `nav-tabs.css`
     without its `viewport-fit=auto` + `black-translucent` page head;
+  * `chip-class` -- in a repo carrying the vendored `chip`, a stylesheet selector starting at `.chip`;
   * `login-lockout` -- a FastAPI password route (`@<x>.post(".../login")`) in a
     module that does not import the vendored `login_lockout`, or whose handler
     never calls `retry_after(...)`: every password route answers `429` with
@@ -57,7 +58,9 @@ The rules (each one quotes its global-instruction line in docs/conventions-ratch
     through `os.environ[...]`, `os.environ.get` or `os.getenv`); checked in test modules only, because
     there the real value is the expected one on the developer's machine and wrong on every other host;
   * `state-literal`, `state-set-repeat`, `state-write` -- implicit-state-machine suspects in Python and
-    JS/TS, read by `conventions_state.py`; a module `[[state_machines]]` declares is never reported.
+    JS/TS, read by `conventions_state.py`; a module `[[state_machines]]` declares is never reported;
+  * `env-ignored` -- the repo's own `.gitignore` leaves `.env` unignored, or a `.env` is committed. It is
+    about the repo, not a line of a file, so it takes no exempt marker.
 
 Test modules (and every file under a `tests/` or `test/` folder) are skipped by every rule except
 `no-window` and `browser-per-iteration`; `host-identity` reads only them. A single call keeps its exception
@@ -138,7 +141,6 @@ _readers = _load_sibling("conventions_readers")
 _baseline = _load_sibling("ratchet_baseline")  # where the baseline lives, and its move into .ratchets/
 _Findings = Callable[[Union[bytes, str], frozenset[str]], list[tuple[int, str]]]  # noqa: UP007, UP045 -- Python 3.9 evaluates this alias at import, where `X | Y` raises
 _RuleFindings = Callable[[Union[bytes, str], frozenset[str]], list[tuple[int, str, str]]]  # noqa: UP007, UP045 -- Python 3.9 evaluates this alias at import, where `X | Y` raises
-SIGN_IN_DIR: str = _readers.SIGN_IN_DIR
 _docstring_ids: Callable[[ast.Module], set[int]] = _readers._docstring_ids
 _is_main_guard: Callable[[ast.If], bool] = _readers._is_main_guard
 _branch_platform: Callable[[ast.expr], str | None] = _readers._branch_platform
@@ -155,6 +157,9 @@ _web_findings: _RuleFindings = _readers.web_findings
 _text_findings: _Findings = _readers.text_findings
 matches_any: Callable[[str, tuple[str, ...]], bool] = _readers.matches_any
 _under: Callable[[str, str], bool] = _readers._under
+_module_prefixes: Callable[[str], set[str]] = _readers.module_prefixes
+_env_finding: Callable[[int, bytes], str] = _readers.env_finding
+_DRIVE, _SYSTEM_DRIVE, _DRIVE_ROOT = _readers.DRIVE, _readers.SYSTEM_DRIVE, _readers.DRIVE_ROOT
 _state = _load_sibling("conventions_state")  # the implicit-state-machine readers
 STATE_RULES = frozenset(_state.STATE_RULES)
 StateMachine = _state.StateMachine
@@ -167,16 +172,17 @@ BUILTIN_EXCLUDES = ("**/node_modules/**", "**/.venv/**", "**/venv/**")
 GIT_TIMEOUT_S = 120
 
 RULES = ("no-window", "logging-not-print", "no-drive-path", "secret-compare", "git-wrapper",
-         "password-input-vendored", "nav-standalone-head", "login-lockout", "no-pwsh-stub",
-         "must-use", "subprocess-timeout", "browser-per-iteration", "path-sep", "host-identity", "state-literal", "state-set-repeat", "state-write")
+         "password-input-vendored", "nav-standalone-head", "chip-class", "login-lockout", "no-pwsh-stub",
+         "must-use", "subprocess-timeout", "browser-per-iteration", "path-sep", "host-identity", "state-literal", "state-set-repeat", "state-write",
+         "env-ignored")
 #: The rules a test module is held to; fixtures legitimately spell drive paths, raw compares and raw git.
 TEST_RULES = frozenset({"no-window", "browser-per-iteration"})
 #: The rules only a test module is held to: app code reads the real host on purpose.
 TEST_ONLY_RULES = frozenset({"host-identity"})
 #: The rules read from web files rather than Python source.
-WEB_RULES = frozenset({"password-input-vendored", "nav-standalone-head"})
+WEB_RULES = frozenset({"password-input-vendored", "nav-standalone-head", "chip-class"})
 WEB_SUFFIXES = (".html", ".htm", ".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx", ".vue", ".svelte",
-                ".jinja", ".jinja2", ".j2")
+                ".jinja", ".jinja2", ".j2", ".css")
 #: The rule that reads plain text lines, in `.py` files and in the non-Python files below.
 TEXT_RULES = frozenset({"no-pwsh-stub"})
 TEXT_SUFFIXES = (".md", ".ps1", ".bat", ".cmd", ".toml", ".json", ".yml", ".yaml")
@@ -193,13 +199,6 @@ SECRET_COMPARES = frozenset({"hmac.compare_digest", "secrets.compare_digest"})
 #: Modules whose imports are always followed; a `must_use` entry adds its own call's module.
 _TRACKED_MODULES = frozenset({"subprocess", "asyncio", "hmac", "secrets"})
 _DOTTED_NAME = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+\Z")
-_DRIVE = re.compile(r"[A-Za-z]:[\\/]")
-#: Absolute system binaries the instructions themselves mandate (`C:/Windows/System32/.../powershell.exe`).
-_SYSTEM_DRIVE = re.compile(
-    r"[A-Za-z]:[\\/]+(?:Windows|Program Files(?: \(x86\))?|ProgramData)(?:[\\/]|\Z)", re.IGNORECASE
-)
-#: A bare drive root (`"C:\\"`) anchors a walk of the filesystem; it names no data location.
-_DRIVE_ROOT = re.compile(r"[A-Za-z]:[\\/]?\Z")
 #: A module that is a command-line entry point prints its output by design.
 _CLI_MODULES = frozenset({"argparse", "click", "typer", "fire", "optparse"})
 _GIT_PROGRAMS = frozenset({"git", "git.exe"})
@@ -421,10 +420,6 @@ def is_text_file(path: str, cfg: Config) -> bool:
     return path.lower().endswith(TEXT_SUFFIXES) and bool(TEXT_RULES & set(cfg.rules))
 
 
-def in_sign_in_component(path: str) -> bool:
-    return path.startswith(SIGN_IN_DIR + "/") or f"/{SIGN_IN_DIR}/" in path
-
-
 def is_test_module(path: str) -> bool:
     parts = PurePosixPath(path).parts
     name = parts[-1]
@@ -440,8 +435,7 @@ def rules_for(path: str, cfg: Config) -> frozenset[str]:
     rules = set(cfg.rules)
     if is_web_file(path):
         rules &= WEB_RULES | (STATE_RULES if _state.is_js_source(path) else frozenset())
-        if in_sign_in_component(path):
-            rules.discard("password-input-vendored")
+        rules = _readers.web_file_rules(path, rules)
     elif path.endswith(".py"):
         rules -= WEB_RULES
     else:
@@ -479,12 +473,6 @@ def _entry_policy(entry: MustUse) -> _Policy:
     homes = ", ".join(entry.helper)
     return _Policy("must-use", frozenset(entry.calls),
                    lambda name: f"`{name}(...)` outside {homes}: {entry.why}")
-
-
-def _module_prefixes(call: str) -> set[str]:
-    """`urllib.request.urlopen` -> {`urllib`, `urllib.request`}: every module an import of it can name."""
-    parts = call.split(".")[:-1]
-    return {".".join(parts[:i]) for i in range(1, len(parts) + 1)}
 
 
 class _Scanner(ast.NodeVisitor):
@@ -679,7 +667,8 @@ def scan_tree(root: Path, cfg: Config, vendored: tuple[str, ...]) -> dict[str, l
     if sink.rules:
         check_state_machines(root, cfg)
     reported: set[str] = set()
-    for path in tracked_files(root):
+    paths = tracked_files(root)
+    for path in paths:
         if not in_scope(path, cfg, vendored):
             continue
         try:
@@ -688,7 +677,7 @@ def scan_tree(root: Path, cfg: Config, vendored: tuple[str, ...]) -> dict[str, l
             continue  # tracked but deleted in the working tree: nothing to read
         except OSError as exc:
             raise NotConfirmed(f"{path}: cannot be read: {exc}") from exc
-        rules = rules_for(path, cfg)
+        rules = _readers.armed_rules(rules_for(path, cfg), paths)
         # A declared module's spellings count toward the cross-module rules; only its hits are dropped.
         collect = sink.rules and not is_test_module(path)
         if is_web_file(path):
@@ -706,6 +695,12 @@ def scan_tree(root: Path, cfg: Config, vendored: tuple[str, ...]) -> dict[str, l
             found[path] = hits
     for path, extra in sink.hits(reported).items():
         found[path] = sorted([*found.get(path, []), *(Hit(path, *h) for h in extra)], key=lambda h: (h.line, h.rule))
+    if "env-ignored" in cfg.rules:
+        proc = _git(root, ["check-ignore", "-v", "--", ".env"])
+        if proc.returncode not in (0, 1):
+            raise NotConfirmed(f"git check-ignore .env exited {proc.returncode}")
+        if message := _env_finding(proc.returncode, proc.stdout):
+            found[".gitignore"] = [Hit(".gitignore", 1, "env-ignored", message)]
     return found
 
 

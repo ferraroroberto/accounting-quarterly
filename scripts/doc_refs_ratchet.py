@@ -9,9 +9,10 @@ What is a reference, outside fenced blocks and HTML comments: a path in inline c
 is a tracked top-level directory (read word by word; a span after a possessive, a pronoun or a repo slug is
 another owner's), `python -m <module>` in inline code, a relative Markdown link, image or `href`/`src`
 target, and a loopback port when `.fleet.toml` declares the app's own `port`. A path resolves when it is
-tracked, a folder holding a tracked file, or ignored by git; `trees = true` reads fenced layout trees too;
-`allow_refs` lists intentional pointers. Placeholders, absolute paths, URLs and other repos' trees are not
-checked. The exact rules: docs/doc-refs-ratchet.md.
+tracked, a folder holding a tracked file, or ignored by git; `trees = true` reads fenced layout trees too,
+and `trees_missing = true` also reports what a tree marked as a complete listing leaves out; `allow_refs`
+lists intentional pointers. Placeholders, absolute paths, URLs and other repos' trees are not checked. The
+exact rules: docs/doc-refs-ratchet.md.
 
 A repo can also list names it has retired (`retired`: a removed `--flag`, a `/skill`, an env var, a config
 key); each occurrence, in prose, code spans and fenced blocks alike, is a hit that prints its `why`, and
@@ -26,13 +27,15 @@ Opt-in, per adopter, in its own `.fleet.toml`:
     allow_refs = ["docs/layout.md", ":8000"]         # globs over the reported text
     retired    = [{ term = "--old-flag", why = "flag removed; use --new-flag" }]
     trees      = false                               # true: also check fenced layout trees
+    trees_missing = false                            # true: also report what a complete listing omits
 
 Exit codes: 0 pass or not enabled; 1 a new dangling reference, or the baseline is missing / a mode was
 refused; 2 bad configuration, baseline or arguments; 3 NOT CONFIRMED (`git` unusable, a file not UTF-8, an
 unclosed fence or comment), which the gate fails on. Modes: `check`, `--init`, `--update-baseline` (shrink
 only), `--update-baseline --allow-additions` (shows in review).
 
-Vendor-verbatim (manifest key `doc_refs_ratchet`, sibling `ratchet_baseline`), stdlib-only. Procedure: docs/doc-refs-ratchet.md.
+Vendor-verbatim (manifest key `doc_refs_ratchet`, siblings `ratchet_baseline` and `doc_refs/doc_refs_trees`),
+stdlib-only. Procedure: docs/doc-refs-ratchet.md.
 """
 
 from __future__ import annotations
@@ -55,22 +58,23 @@ from urllib.parse import unquote
 
 
 def _load_sibling(name: str) -> ModuleType:
-    """A sibling module, loaded by path so `python -P` (scripts/ off `sys.path`) finds it."""
+    """A sibling (`x` or `folder/x`), loaded by path so `python -P` (scripts/ off `sys.path`) finds it."""
     try:
         if __package__:  # imported as a package member (the tests)
-            return importlib.import_module(f"{__package__}.{name}")
-        spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
+            return importlib.import_module(f"{__package__}.{name.replace('/', '.')}")
+        spec = importlib.util.spec_from_file_location(name.rpartition("/")[2], Path(__file__).parent / f"{name}.py")
         assert spec is not None and spec.loader is not None
         module = sys.modules[spec.name] = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module
     except (ImportError, OSError, SyntaxError):
-        print(f"doc refs ratchet: NOT CONFIRMED: {name}.py is missing beside this script -- vendor both "
-              "(manifest keys doc_refs_ratchet and ratchet_baseline)")
+        print(f"doc refs ratchet: NOT CONFIRMED: {name}.py is missing beside this script -- vendor all three "
+              "(manifest keys doc_refs_ratchet, ratchet_baseline and doc_refs_trees)")
         sys.exit(3)
 
 
 _baseline = _load_sibling("ratchet_baseline")  # where the baseline lives, and its move into .ratchets/
+_trees = _load_sibling("doc_refs/doc_refs_trees")  # the fenced layout-tree reader
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -91,21 +95,17 @@ EXIT_PASS, EXIT_RISE, EXIT_CONFIG, EXIT_NOT_CONFIRMED = 0, 1, 2, 3
 # would not resolve in a consumer tree), the documented exception.
 _NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 
-_CONFIG_KEYS = {"enabled", "baseline", "include", "exclude", "allow_refs", "retired", "trees"}
+_CONFIG_KEYS = {"enabled", "baseline", "include", "exclude", "allow_refs", "retired", "trees", "trees_missing"}
 _RETIRED_KEYS = {"term", "why"}
 #: A retired term matches only as a whole name: a longer word or kebab-case name containing it is another name.
 _NAME_CHARS = r"\w-"
 SKILL_FILE = "SKILL.md"
 RETIRED_PREFIX = "retired:"
+OMITTED_KIND = "tree-missing"
+OMITTED_PREFIX = f"{OMITTED_KIND}:"
 
 _FENCE_OPEN = re.compile(r"^[ \t>]*(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)*(`{3,}|~{3,})(.*)$")
 _FENCE_CLOSE = re.compile(r"^[ \t>]*(`{3,}|~{3,})[ \t]*$")
-#: Info strings of a fence that can hold a layout tree; a `python` or `mermaid` fence never does.
-_TREE_INFO = frozenset({"", "text", "txt", "tree", "plain", "plaintext"})
-#: The two-dash connector is required: a one-dash `└─` is a DOM or flow diagram, not a file tree.
-_TREE_ENTRY = re.compile(r"^(?P<lead>[ \t>│]*)[├└]── +(?P<rest>\S.*)$")
-_TREE_LEAD = re.compile(r"^[ \t>│]*")
-_TREE_NAME = re.compile(r"^[\w.@+-]+(?:/[\w.@+-]+)*/?$")
 _HTML_TOKEN = re.compile(r"`+|<!--|-->")
 _BACKTICKS = re.compile(r"`+")
 _LINK_TARGET = re.compile(r"\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")
@@ -149,13 +149,14 @@ class Config:
     allow_refs: tuple[str, ...]
     retired: tuple[Retired, ...] = ()
     trees: bool = False
+    trees_missing: bool = False
 
 
 @dataclass(frozen=True)
 class Ref:
     line: int
-    kind: str  # "path", "link", "tree", "module", "port" or "retired"
-    key: str  # what is resolved and recorded: a repo-relative path, `-m <module>`, `:<port>` or `retired:<term>`
+    kind: str  # "path", "link", "tree", "tree-missing", "module", "port" or "retired"
+    key: str  # recorded: a repo-relative path, `-m <module>`, `:<port>`, `retired:<term>` or `tree-missing:<path>`
     text: str  # the line it sits on, for messages
     why: str = ""  # a retired term's replacement, printed with the hit
 
@@ -227,8 +228,11 @@ def parse_config(toml_text: str) -> Config | None:
     if not isinstance(baseline, str) or not baseline:
         raise ConfigError("[doc_refs_ratchet] baseline must be a non-empty string")
     trees = table.get("trees", False)
-    if not isinstance(trees, bool):
-        raise ConfigError("[doc_refs_ratchet] trees must be true or false")
+    trees_missing = table.get("trees_missing", False)
+    if not isinstance(trees, bool) or not isinstance(trees_missing, bool):
+        raise ConfigError("[doc_refs_ratchet] trees and trees_missing must be true or false")
+    if trees_missing and not trees:
+        raise ConfigError("[doc_refs_ratchet] trees_missing = true needs trees = true")
     return Config(
         baseline,
         _str_list(table, "include", DEFAULT_INCLUDE),
@@ -236,6 +240,7 @@ def parse_config(toml_text: str) -> Config | None:
         _str_list(table, "allow_refs", ()),
         _retired_list(table),
         trees,
+        trees_missing,
     )
 
 
@@ -474,71 +479,36 @@ def _retired_refs(no: int, text: str, retired: tuple[Retired, ...], context: str
     ]
 
 
-def _tree_name(rest: str) -> str | None:
-    """The path an entry's first token names (the rest is a comment or an alternate), or None if not a plain path."""
-    token = rest.split()[0]
-    if not _TREE_NAME.match(token) or any(re.fullmatch(r"\.+", seg) for seg in token.split("/")):
-        return None
-    return token.rstrip("/")
-
-
-def _tree_root(block: list[tuple[int, str]], layout: Tree) -> str:
-    """The tracked folder a tree's first line names (`tests/`), else the repo root (``)."""
-    for _, raw in block:
-        if _TREE_ENTRY.match(raw):
-            break
-        label = _TREE_LEAD.sub("", raw).strip()
-        if label:
-            token = label.split()[0].replace("\\", "/").removeprefix("./").strip("/")
-            return token if token in layout.dirs else ""
-    return ""
-
-
-def _tree_refs(block: list[tuple[int, str]], layout: Tree, stats: Counter[str] | None) -> list[Ref]:
-    """One `tree` Ref per entry of a fenced layout tree that does not exist under its root.
-
-    Depth is the connector's column. A placeholder or missing entry takes its subtree with
-    it (a gone folder cannot be resolved below). A tree whose top level matches nothing on
-    disk is another repo's tree, an excerpt or a diagram: skipped and counted, never passed.
-    """
-    entries = [(no, raw, m) for no, raw in block if (m := _TREE_ENTRY.match(raw))]
-    if len(entries) < 2:
+def _tree_refs(block: list[tuple[int, str]], layout: Tree, stats: Counter[str] | None,
+               opened: tuple[int, str], complete: bool) -> list[Ref]:
+    """The `tree` and `tree-missing` Refs of one fenced block; `stats` counts it as checked or skipped."""
+    reading = _trees.read_tree(block, layout.files, layout.dirs, opened, complete)
+    if reading is None:
         return []
-    base = _tree_root(block, layout)
-    stack: list[tuple[int, str | None]] = []  # (connector column, path; None = unresolvable)
-    missing: list[Ref] = []
-    anchored = False
-    for no, raw, m in entries:
-        col = len(m["lead"])
-        while stack and stack[-1][0] >= col:
-            stack.pop()
-        parent = stack[-1][1] if stack else base
-        name = _tree_name(m["rest"])
-        path = None if parent is None or name is None else f"{parent}/{name}" if parent else name
-        found = path is not None and (path in layout.files or path in layout.dirs)
-        anchored = anchored or (not stack and found)
-        if path is not None and not found:
-            missing.append(Ref(no, "tree", path, raw.strip()))
-        stack.append((col, path if found else None))
     if stats is not None:
-        stats["checked" if anchored else "unanchored"] += 1
-    return missing if anchored else []
+        stats["checked" if reading.anchored else "unanchored"] += 1
+        stats["complete"] += int(complete and reading.anchored)
+        stats["unreadable"] += reading.unchecked
+    return [Ref(h.line, "tree", h.path, h.text) for h in reading.stale] + [
+        Ref(h.line, OMITTED_KIND, OMITTED_PREFIX + h.path, h.text) for h in reading.omitted]
 
 
 def scan_text(text: str, doc_path: str, top_dirs: frozenset[str], root_py: frozenset[str] = frozenset(),
               check_ports: bool = True, retired: tuple[Retired, ...] = (), check_refs: bool = True,
-              layout: Tree | None = None, stats: Counter[str] | None = None) -> list[Ref]:
+              layout: Tree | None = None, stats: Counter[str] | None = None, omissions: bool = False) -> list[Ref]:
     """Every reference in one Markdown file; raises `NotConfirmed` on an unclosed block.
 
     `retired` terms are read everywhere outside HTML comments, fenced blocks included.
     `check_refs=False` reads nothing else (the `SKILL.md` files a repo adds for retired terms only).
-    A `layout` makes fenced layout trees count too, tallied in `stats`.
+    A `layout` makes fenced layout trees count too, tallied in `stats`; `omissions` also reports what a
+    tree marked complete leaves out.
     """
     refs: list[Ref] = []
     parent = str(PurePosixPath(doc_path).parent)
     doc_dir = "" if parent == "." else parent
     fence: tuple[str, int, int] | None = None  # (fence char, run length, line it opened on)
     block: list[tuple[int, str]] | None = None  # lines of an open fence that may be a layout tree
+    opened, complete = (0, ""), False  # that fence's own line, and whether it claims a complete listing
     comment_opened: int | None = None
     prev_tail = ""
     for no, raw in enumerate(text.replace("\r\n", "\n").split("\n"), 1):
@@ -547,7 +517,7 @@ def scan_text(text: str, doc_path: str, top_dirs: frozenset[str], root_py: froze
             close = _FENCE_CLOSE.match(raw)
             if close and close.group(1)[0] == fence[0] and len(close.group(1)) >= fence[1]:
                 if block is not None and layout is not None:
-                    refs.extend(_tree_refs(block, layout, stats))
+                    refs.extend(_tree_refs(block, layout, stats, opened, complete))
                 fence, block = None, None
             elif block is not None:
                 block.append((no, raw))
@@ -556,8 +526,8 @@ def scan_text(text: str, doc_path: str, top_dirs: frozenset[str], root_py: froze
             opener = _FENCE_OPEN.match(raw)
             if opener and not (opener.group(1)[0] == "`" and "`" in opener.group(2)):
                 fence = (opener.group(1)[0], len(opener.group(1)), no)
-                tree_fence = layout is not None and (opener.group(2).split() or [""])[0].lower() in _TREE_INFO
-                block = [] if tree_fence else None
+                block = [] if layout is not None and _trees.may_hold_tree(opener.group(2)) else None
+                opened, complete = (no, raw.strip()), omissions and _trees.is_complete(opener.group(2))
                 refs.extend(_retired_refs(no, raw, retired, raw.strip()))
                 continue
         line, inside = _blank_html_comments(raw, comment_opened is not None)
@@ -640,8 +610,8 @@ def build_tree(files: list[str], port: int | None) -> Tree:
 
 
 def resolves(ref: Ref, tree: Tree) -> bool:
-    if ref.kind == "retired":
-        return False  # a retired name has no resolution; removing the text is the only fix
+    if ref.kind in ("retired", OMITTED_KIND):
+        return False  # only editing the doc fixes a retired name or an omission
     if ref.kind == "port":
         return tree.port is None or ref.key == f":{tree.port}"
     if ref.kind == "module":
@@ -691,9 +661,19 @@ def skill_scope(root: Path, files: list[str], cfg: Config, vendored: tuple[str, 
     return picked
 
 
+def _allowed(ref: Ref, globs: tuple[str, ...]) -> bool:
+    """An omission is allowed by its bare path as well as by its recorded `tree-missing:<path>`."""
+    return matches_any(ref.key, globs) or matches_any(ref.key.removeprefix(OMITTED_PREFIX), globs)
+
+
+def _on_disk(root: Path, ref: Ref) -> bool:
+    """False only for an omission of a file deleted but not yet staged, which git still lists."""
+    return ref.kind != OMITTED_KIND or (root / ref.key.removeprefix(OMITTED_PREFIX)).exists()
+
+
 def dangling_tree(root: Path, cfg: Config, vendored: tuple[str, ...], port: int | None,
                   stats: Counter[str] | None = None) -> dict[str, list[Ref]]:
-    """Dangling, non-allowed references per in-scope file; `stats` tallies layout trees checked and skipped."""
+    """Dangling, non-allowed references (and omissions) per in-scope file; `stats` tallies layout trees."""
     files = tracked_files(root)
     tree = build_tree(files, port)
     root_py = frozenset(f[:-3] for f in files if "/" not in f and f.endswith(".py"))
@@ -709,10 +689,10 @@ def dangling_tree(root: Path, cfg: Config, vendored: tuple[str, ...], port: int 
         try:
             refs = scan_text(text, path, tree.top_dirs, root_py, check_ports=port is not None,
                              retired=cfg.retired, check_refs=full,
-                             layout=tree if full and cfg.trees else None, stats=stats)
+                             layout=tree if full and cfg.trees else None, stats=stats, omissions=cfg.trees_missing)
         except NotConfirmed as exc:
             raise NotConfirmed(f"{path}: {exc}") from exc
-        bad = [r for r in refs if not resolves(r, tree) and not matches_any(r.key, cfg.allow_refs)]
+        bad = [r for r in refs if not resolves(r, tree) and not _allowed(r, cfg.allow_refs) and _on_disk(root, r)]
         if bad:
             candidates[path] = bad
     keys = sorted({r.key for refs in candidates.values() for r in refs if r.kind in ("path", "link", "tree")})
@@ -792,7 +772,11 @@ def _report_added(added: dict[str, Counter[str]], found: dict[str, list[Ref]]) -
         for ref in found[path]:
             if extra[ref.key] > 0:
                 extra[ref.key] -= 1
-                if ref.kind == "retired":
+                if ref.kind == OMITTED_KIND:
+                    omitted = ref.key.removeprefix(OMITTED_PREFIX)
+                    print(f"  {path}:{ref.line}: {ref.kind} `{omitted}` is not listed in this complete tree  "
+                          f"| {ref.text[:140]}")
+                elif ref.kind == "retired":
                     name = ref.key[len(RETIRED_PREFIX):]
                     print(f"  {path}:{ref.line}: retired name `{name}`: {ref.why}  | {ref.text[:140]}")
                 else:
@@ -861,14 +845,18 @@ def run(root: Path, *, init: bool, update: bool, allow_additions: bool) -> int:
 
     if added:
         _report_added(added, found)
-        print("  Point the reference at what exists now, or drop it. An intentional pointer (another repo's path, "
-              "a file an adopter creates) goes in [doc_refs_ratchet] allow_refs (`retired:<term>` for a retired "
+        print("  Point the reference at what exists now, drop it, or list what a complete tree omits. An intentional "
+              "pointer or omission goes in [doc_refs_ratchet] allow_refs (`retired:<term>` for a retired "
               "name); or (reviewed) raise the baseline "
               "with `--update-baseline --allow-additions`.")
         return EXIT_RISE
     ports = f"; port :{port}" if port is not None else "; no port declared, ports unchecked"
     trees = (f"; {tree_stats['checked']} layout tree(s) checked, {tree_stats['unanchored']} not anchored, skipped"
              if cfg.trees else "")
+    if cfg.trees_missing:
+        trees += f"; {tree_stats['complete']} complete listing(s) checked for omissions"
+        if tree_stats["unreadable"]:
+            trees += f", {tree_stats['unreadable']} folder(s) with an unreadable entry, omissions not checked there"
     print(f"doc refs ratchet: PASS ({_total(current)} baselined dangling reference(s) in {len(current)} file(s), "
           f"none new{ports}{trees})")
     if gone:

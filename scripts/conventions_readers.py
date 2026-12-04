@@ -27,8 +27,25 @@ _PWSH_STUB = re.compile(
     r"""|[\[(]\s*(["'])pwsh(?:\.exe)?\1\s*,""",
     re.IGNORECASE,
 )
+#: A string literal that starts with a drive letter and separator.
+DRIVE = re.compile(r"[A-Za-z]:[\\/]")
+#: Absolute system binaries the instructions themselves mandate (`C:/Windows/System32/.../powershell.exe`).
+SYSTEM_DRIVE = re.compile(
+    r"[A-Za-z]:[\\/]+(?:Windows|Program Files(?: \(x86\))?|ProgramData)(?:[\\/]|\Z)", re.IGNORECASE
+)
+#: A bare drive root (`"C:\\"`) anchors a walk of the filesystem; it names no data location.
+DRIVE_ROOT = re.compile(r"[A-Za-z]:[\\/]?\Z")
 #: The one folder a password input may live in: the vendored sign-in component, wherever it was copied.
 SIGN_IN_DIR = "_vendored/sign-in"
+CHIP_CLASS_RULE = "chip-class"
+#: Where a copy of the vendored toggle chip sits: only a repo that carries one owes it the class name.
+CHIP_STYLESHEET = "_vendored/chip/chip.css"
+#: The bare class, never a longer name that starts or ends with it (`.status-chip`, `.chip-row`).
+_BARE_CHIP = re.compile(r"\.chip(?![\w-])")
+#: A comment or a string: neither holds a selector or a block of its own.
+_CSS_INERT = re.compile(r"""/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.DOTALL)
+#: An innermost `(...)` or `[...]`: a pseudo-class argument or an attribute test, not the element's own class.
+_CSS_NESTED = re.compile(r"\([^()]*\)|\[[^\[\]]*\]")
 
 
 def _docstring_ids(tree: ast.Module) -> set[int]:
@@ -509,10 +526,84 @@ def _web_comment_line(text: str) -> bool:
     return text.endswith(("-->", "*/")) and "<!--" not in text and "/*" not in text
 
 
+def web_file_rules(path: str, rules: set[str]) -> set[str]:
+    """The web rules one web file is held to.
+
+    A stylesheet owes `chip-class` alone (never a vendored or minified one: not the app's own names);
+    markup and scripts owe the others, and the sign-in component its own password field.
+    """
+    if path.lower().endswith(".css"):
+        foreign = "_vendored" in path.split("/") or path.lower().endswith(".min.css")
+        return set() if foreign else rules & {CHIP_CLASS_RULE}
+    rules = rules - {CHIP_CLASS_RULE}
+    if path.startswith(SIGN_IN_DIR + "/") or f"/{SIGN_IN_DIR}/" in path:
+        rules.discard("password-input-vendored")
+    return rules
+
+
+def armed_rules(rules: frozenset[str], paths: list[str]) -> frozenset[str]:
+    """`chip-class` binds only a repo that carries the chip: until then `.chip` is the app's own name."""
+    if CHIP_CLASS_RULE not in rules or any(f"/{p}".endswith(f"/{CHIP_STYLESHEET}") for p in paths):
+        return rules
+    return rules - {CHIP_CLASS_RULE}
+
+
 def web_findings(source: bytes | str, rules: frozenset[str]) -> list[tuple[int, str, str]]:
-    """(line, rule, message) of every web-rule hit in one HTML or JS file."""
+    """(line, rule, message) of every web-rule hit in one HTML, JS or CSS file."""
     return sorted([*((n, "password-input-vendored", m) for n, m in password_findings(source, rules)),
-                   *((n, NAV_HEAD_RULE, m) for n, m in nav_head_findings(source, rules))])
+                   *((n, NAV_HEAD_RULE, m) for n, m in nav_head_findings(source, rules)),
+                   *((n, CHIP_CLASS_RULE, m) for n, m in chip_class_findings(source, rules))])
+
+
+def _blank(match: re.Match[str]) -> str:
+    """Same length, same line breaks, nothing left to read."""
+    return re.sub(r"[^\n]", " ", match.group(0))
+
+
+def _top_level_preludes(css: str) -> list[tuple[int, str]]:
+    """(offset, selector list) of every style rule not nested inside another style rule; at-rules are entered."""
+    found: list[tuple[int, str]] = []
+    open_blocks: list[bool] = []  # True for a style rule's block, False for an at-rule's
+    start = 0
+    for mark in re.finditer(r"[{};]", css):
+        if mark.group() == "{":
+            prelude = css[start:mark.start()]
+            style = not prelude.lstrip().startswith("@")
+            if style and not any(open_blocks):
+                found.append((start, prelude))
+            open_blocks.append(style)
+        elif mark.group() == "}" and open_blocks:
+            open_blocks.pop()
+        start = mark.end()
+    return found
+
+
+def chip_class_findings(source: bytes | str, rules: frozenset[str]) -> list[tuple[int, str]]:
+    """(line, message) of every selector in one stylesheet that starts at the bare `.chip` class.
+
+    A `.chip` placed under an ancestor (`.usual-chips > .chip`) adjusts the toggle where it sits and is
+    not a hit; one that opens the selector restyles every chip, or draws a second thing under its name.
+    """
+    if CHIP_CLASS_RULE not in rules:
+        return []
+    text = source.decode("utf-8", "replace") if isinstance(source, bytes) else source
+    css = _CSS_INERT.sub(_blank, text)
+    marked = js_marked(text.splitlines())  # a CSS comment opens the way a script's block comment does
+    found = []
+    for start, prelude in _top_level_preludes(css):
+        masked, count = prelude, 1
+        while count:  # innermost first, so `:not([data-x])` empties completely
+            masked, count = _CSS_NESTED.subn(lambda m: "%" * len(m.group(0)), masked)
+        first = css.count("\n", 0, start + len(prelude) - len(prelude.lstrip())) + 1
+        for selector in re.finditer(r"[^,]+", masked):
+            body = selector.group(0).lstrip()
+            if not _BARE_CHIP.search(re.split(r"[\s>+~]", body, maxsplit=1)[0]):
+                continue
+            line = css.count("\n", 0, start + selector.end() - len(body)) + 1
+            if not marked(CHIP_CLASS_RULE, first, line):
+                found.append((line, "`.chip` is the vendored toggle chip's class, so this selector shares it: "
+                                    "give the app's own badge or pill another class (a status badge: `.status-chip`)"))
+    return found
 
 
 def password_findings(source: bytes | str, rules: frozenset[str]) -> list[tuple[int, str]]:
@@ -650,3 +741,24 @@ def parse_exclude_by_rule(raw: object, enabled: tuple[str, ...]) -> tuple[tuple[
 def rules_skipped(path: str, by_rule: tuple[tuple[str, tuple[str, ...]], ...]) -> set[str]:
     """The rules whose `exclude_by_rule` globs match `path`."""
     return {rule for rule, globs in by_rule if matches_any(path, globs)}
+
+
+def module_prefixes(call: str) -> set[str]:
+    """`urllib.request.urlopen` -> {`urllib`, `urllib.request`}: every module an import of it can name."""
+    parts = call.split(".")[:-1]
+    return {".".join(parts[:i]) for i in range(1, len(parts) + 1)}
+
+
+def env_finding(returncode: int, output: bytes) -> str:
+    """The `env-ignored` message for one `git check-ignore -v -- .env` answer, or `""` when `.env` is ignored.
+
+    Only the repo's own `.gitignore` counts: a global or `.git/info/exclude` pattern also matches, but
+    protects this machine alone, so the source of the match is read. A matched `!` pattern means
+    unignored, and git reports a committed path as not ignored whatever the patterns say.
+    """
+    answer = output.decode("utf-8", "replace").partition("\t")[0]
+    source, _, rest = answer.partition(":")
+    pattern = rest.partition(":")[2]
+    if returncode == 0 and source == ".gitignore" and not pattern.startswith("!"):
+        return ""
+    return "`.env` is not ignored by this repo's .gitignore, or is committed: add a `.env` line, never track the file"

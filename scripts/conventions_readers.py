@@ -9,6 +9,7 @@ configuration and the baseline, and both files stay under the structure limits. 
 from __future__ import annotations
 
 import ast
+import os
 import re
 from collections.abc import Callable
 from pathlib import PurePosixPath
@@ -749,16 +750,31 @@ def module_prefixes(call: str) -> set[str]:
     return {".".join(parts[:i]) for i in range(1, len(parts) + 1)}
 
 
-def env_finding(returncode: int, output: bytes) -> str:
-    """The `env-ignored` message for one `git check-ignore -v -- .env` answer, or `""` when `.env` is ignored.
+#: The path `launcher-tmp-ignored` asks about: a file inside the folder, so a folder pattern and a `/*` one both match.
+_LAUNCHER_TMP_PROBE = ".launcher-tmp/launcher-probe"
+#: The rules about the repo's own `.gitignore`: rule -> (the `git` arguments that ask, the hit message).
+#: `env-ignored` reads the index, so a committed `.env` is a hit. `launcher-tmp-ignored` asks the patterns
+#: alone and switches the global excludes file off: a global match on the folder is reported ahead of the
+#: repo's own pattern for the files inside it.
+IGNORE_RULES: dict[str, tuple[tuple[str, ...], str]] = {
+    "env-ignored": (
+        ("check-ignore", "-v", "--", ".env"),
+        "`.env` is not ignored by this repo's .gitignore, or is committed: add a `.env` line, never track the file",
+    ),
+    "launcher-tmp-ignored": (
+        ("-c", f"core.excludesFile={os.devnull}", "check-ignore", "--no-index", "-v", "--", _LAUNCHER_TMP_PROBE),
+        "`.launcher-tmp/` is not ignored by this repo's .gitignore: add a `.launcher-tmp/` line",
+    ),
+}
 
-    Only the repo's own `.gitignore` counts: a global or `.git/info/exclude` pattern also matches, but
-    protects this machine alone, so the source of the match is read. A matched `!` pattern means
-    unignored, and git reports a committed path as not ignored whatever the patterns say.
+
+def ignored_by_repo(returncode: int, output: bytes) -> bool:
+    """Whether one `git check-ignore -v` answer says the repo's own root `.gitignore` ignores the path.
+
+    A global or `.git/info/exclude` pattern also matches, but protects this machine alone, so the source
+    of the match is read. A matched `!` pattern means unignored.
     """
     answer = output.decode("utf-8", "replace").partition("\t")[0]
     source, _, rest = answer.partition(":")
     pattern = rest.partition(":")[2]
-    if returncode == 0 and source == ".gitignore" and not pattern.startswith("!"):
-        return ""
-    return "`.env` is not ignored by this repo's .gitignore, or is committed: add a `.env` line, never track the file"
+    return returncode == 0 and source == ".gitignore" and not pattern.startswith("!")

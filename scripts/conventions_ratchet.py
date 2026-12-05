@@ -60,7 +60,9 @@ The rules (each one quotes its global-instruction line in docs/conventions-ratch
   * `state-literal`, `state-set-repeat`, `state-write` -- implicit-state-machine suspects in Python and
     JS/TS, read by `conventions_state.py`; a module `[[state_machines]]` declares is never reported;
   * `env-ignored` -- the repo's own `.gitignore` leaves `.env` unignored, or a `.env` is committed. It is
-    about the repo, not a line of a file, so it takes no exempt marker.
+    about the repo, not a line of a file, so it takes no exempt marker;
+  * `launcher-tmp-ignored` -- the repo's own `.gitignore` leaves `.launcher-tmp/` (App Launcher's pasted
+    images and uploads) unignored; about the repo too, so no exempt marker.
 
 Test modules (and every file under a `tests/` or `test/` folder) are skipped by every rule except
 `no-window` and `browser-per-iteration`; `host-identity` reads only them. A single call keeps its exception
@@ -158,7 +160,7 @@ _text_findings: _Findings = _readers.text_findings
 matches_any: Callable[[str, tuple[str, ...]], bool] = _readers.matches_any
 _under: Callable[[str, str], bool] = _readers._under
 _module_prefixes: Callable[[str], set[str]] = _readers.module_prefixes
-_env_finding: Callable[[int, bytes], str] = _readers.env_finding
+_ignored_by_repo: Callable[[int, bytes], bool] = _readers.ignored_by_repo
 _DRIVE, _SYSTEM_DRIVE, _DRIVE_ROOT = _readers.DRIVE, _readers.SYSTEM_DRIVE, _readers.DRIVE_ROOT
 _state = _load_sibling("conventions_state")  # the implicit-state-machine readers
 STATE_RULES = frozenset(_state.STATE_RULES)
@@ -174,7 +176,7 @@ GIT_TIMEOUT_S = 120
 RULES = ("no-window", "logging-not-print", "no-drive-path", "secret-compare", "git-wrapper",
          "password-input-vendored", "nav-standalone-head", "chip-class", "login-lockout", "no-pwsh-stub",
          "must-use", "subprocess-timeout", "browser-per-iteration", "path-sep", "host-identity", "state-literal", "state-set-repeat", "state-write",
-         "env-ignored")
+         "env-ignored", "launcher-tmp-ignored")
 #: The rules a test module is held to; fixtures legitimately spell drive paths, raw compares and raw git.
 TEST_RULES = frozenset({"no-window", "browser-per-iteration"})
 #: The rules only a test module is held to: app code reads the real host on purpose.
@@ -695,12 +697,14 @@ def scan_tree(root: Path, cfg: Config, vendored: tuple[str, ...]) -> dict[str, l
             found[path] = hits
     for path, extra in sink.hits(reported).items():
         found[path] = sorted([*found.get(path, []), *(Hit(path, *h) for h in extra)], key=lambda h: (h.line, h.rule))
-    if "env-ignored" in cfg.rules:
-        proc = _git(root, ["check-ignore", "-v", "--", ".env"])
+    for rule, (args, message) in _readers.IGNORE_RULES.items():
+        if rule not in cfg.rules:
+            continue
+        proc = _git(root, list(args))
         if proc.returncode not in (0, 1):
-            raise NotConfirmed(f"git check-ignore .env exited {proc.returncode}")
-        if message := _env_finding(proc.returncode, proc.stdout):
-            found[".gitignore"] = [Hit(".gitignore", 1, "env-ignored", message)]
+            raise NotConfirmed(f"git check-ignore {args[-1]} exited {proc.returncode}")
+        if not _ignored_by_repo(proc.returncode, proc.stdout):
+            found.setdefault(".gitignore", []).append(Hit(".gitignore", 1, rule, message))
     return found
 
 

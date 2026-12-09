@@ -56,7 +56,7 @@ _baseline = _load_sibling("ratchet_baseline")  # where the baseline lives, and i
 frontmatter_error = _frontmatter.frontmatter_error
 frontmatter_field = _frontmatter.frontmatter_field
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = _baseline.repo_root(Path(__file__))
 
 BASELINE_VERSION = 1
 DEFAULT_BASELINE = ".ratchets/instruction.json"

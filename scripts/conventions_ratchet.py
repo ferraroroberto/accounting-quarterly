@@ -32,17 +32,14 @@ The rules (each one quotes its global-instruction line in docs/conventions-ratch
     module that does not import the vendored `login_lockout`, or whose handler
     never calls `retry_after(...)`: every password route answers `429` with
     `Retry-After` after repeated wrong passwords;
-  * `no-pwsh-stub` -- the `pwsh` stub run as a command (`pwsh` / `pwsh.exe` followed
-    by a switch, or the first quoted item of an argv list) in a `.md`, `.ps1`, `.bat`, `.cmd`,
-    `.toml`, `.json`, `.yml`, `.yaml` or `.py` file: on the fleet's main machine
-    `pwsh` is a 0-byte alias, so a gate or restart command written with it never
-    runs. An absolute path to a real install, and `shell: pwsh`, are not hits.
-    It reads text lines, so a line that only names the stub to forbid it carries
-    the marker on the same line or the line right above;
-  * `subprocess-timeout` -- a `subprocess.run/call/check_call/check_output` call with no
-    `timeout=` keyword (and no `**kwargs`, which may carry it): an unattended run that
-    hangs on the child never reports it. `Popen` and `asyncio.create_subprocess_*` are
-    not hits, because their lifetime is managed by the caller;
+  * `no-pwsh-stub` -- the `pwsh` stub run as a command (`pwsh` / `pwsh.exe` followed by a switch, or the first
+    quoted item of an argv list) in a `.md`, `.ps1`, `.bat`, `.cmd`, `.toml`, `.json`, `.yml`, `.yaml` or `.py`
+    file: on the fleet's main machine `pwsh` is a 0-byte alias, so a gate or restart command written with it
+    never runs. An absolute path to a real install, and `shell: pwsh`, are not hits. It reads text lines, so a
+    line that only names the stub to forbid it carries the marker on the same line or the line right above;
+  * `subprocess-timeout` -- a `subprocess.run/call/check_call/check_output` call with no `timeout=` keyword
+    (and no `**kwargs`, which may carry it): an unattended run that hangs on the child never reports it.
+    `Popen` and `asyncio.create_subprocess_*` are not hits, because their lifetime is managed by the caller;
   * `must-use` -- a call to a dotted name (`sqlite3.connect`, `requests.get`) outside
     the file(s) the repo declares as the one home for that job. The repo lists one
     `[[conventions_ratchet.must_use]]` table per helper (`call`, `helper`, `why`,
@@ -57,6 +54,7 @@ The rules (each one quotes its global-instruction line in docs/conventions-ratch
     `os.getlogin()`, `pwd.getpw*`, `Path.home()`, `expanduser` on a `~` path, or `USERNAME`/`HOME`/...
     through `os.environ[...]`, `os.environ.get` or `os.getenv`); checked in test modules only, because
     there the real value is the expected one on the developer's machine and wrong on every other host;
+  * `hub-client-id` -- a local LLM hub call or client that sets no `X-Client-Id` header (`conventions_hub.py`);
   * `state-literal`, `state-set-repeat`, `state-write` -- implicit-state-machine suspects in Python and
     JS/TS, read by `conventions_state.py`; a module `[[state_machines]]` declares is never reported;
   * `env-ignored` -- the repo's own `.gitignore` leaves `.env` unignored, or a `.env` is committed. It is
@@ -95,7 +93,7 @@ only), `--update-baseline --allow-additions` (shows in review).
 
 Vendor-verbatim (manifest key `conventions_ratchet`), stdlib-only, with its siblings
 `conventions_readers.py` and `conventions_state.py` (manifest keys `conventions_readers`,
-`conventions_state`) loaded from beside it.
+`conventions_state`, and `conventions_hub` while `hub-client-id` is on) loaded from beside it.
 Procedure and limits: docs/conventions-ratchet.md.
 """
 
@@ -119,28 +117,28 @@ from pathlib import Path, PurePosixPath
 from types import ModuleType
 from typing import Any, Union
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-
-
 def _load_sibling(name: str) -> ModuleType:
     """A sibling module, loaded by path so `python -P` (scripts/ off `sys.path`) finds it."""
     try:
-        if __package__:  # imported as a package member (the tests)
-            return importlib.import_module(f"{__package__}.{name}")
+        if name in sys.modules or __package__:  # loaded once already, or a package member (the tests)
+            return sys.modules.get(name) or importlib.import_module(f"{__package__}.{name}")
         spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
         assert spec is not None and spec.loader is not None
         module = sys.modules[spec.name] = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module
     except (ImportError, OSError, SyntaxError):
-        print(f"conventions ratchet: NOT CONFIRMED: {name}.py is missing beside this script -- vendor all four "
-              "(manifest keys conventions_ratchet, conventions_readers, conventions_state and ratchet_baseline)")
+        print(f"conventions ratchet: NOT CONFIRMED: {name}.py is missing beside this script -- vendor every "
+              "sibling (keys conventions_ratchet, conventions_readers, conventions_state, conventions_hub, "
+              "ratchet_baseline)")
         sys.exit(3)
 
 
 # The pure readers (syntax-tree predicates, the web and text line rules) live in the sibling.
 _readers = _load_sibling("conventions_readers")
 _baseline = _load_sibling("ratchet_baseline")  # where the baseline lives, and its move into .ratchets/
+
+REPO_ROOT = _baseline.repo_root(Path(__file__))
 _Findings = Callable[[Union[bytes, str], frozenset[str]], list[tuple[int, str]]]  # noqa: UP007, UP045 -- Python 3.9 evaluates this alias at import, where `X | Y` raises
 _RuleFindings = Callable[[Union[bytes, str], frozenset[str]], list[tuple[int, str, str]]]  # noqa: UP007, UP045 -- Python 3.9 evaluates this alias at import, where `X | Y` raises
 _docstring_ids: Callable[[ast.Module], set[int]] = _readers._docstring_ids
@@ -164,6 +162,8 @@ _ignored_by_repo: Callable[[int, bytes], bool] = _readers.ignored_by_repo
 _DRIVE, _SYSTEM_DRIVE, _DRIVE_ROOT = _readers.DRIVE, _readers.SYSTEM_DRIVE, _readers.DRIVE_ROOT
 _state = _load_sibling("conventions_state")  # the implicit-state-machine readers
 STATE_RULES = frozenset(_state.STATE_RULES)
+_hub_hits: Callable[..., list[tuple[ast.AST, str, str]]] = lambda tree, rules: (  # noqa: E731 -- loads on demand
+    _load_sibling("conventions_hub").hub_client_id_hits(tree, rules) if "hub-client-id" in rules else [])
 StateMachine = _state.StateMachine
 
 BASELINE_VERSION = 1
@@ -176,7 +176,7 @@ GIT_TIMEOUT_S = 120
 RULES = ("no-window", "logging-not-print", "no-drive-path", "secret-compare", "git-wrapper",
          "password-input-vendored", "nav-standalone-head", "chip-class", "login-lockout", "no-pwsh-stub",
          "must-use", "subprocess-timeout", "browser-per-iteration", "path-sep", "host-identity", "state-literal", "state-set-repeat", "state-write",
-         "env-ignored", "launcher-tmp-ignored")
+         "env-ignored", "launcher-tmp-ignored", "hub-client-id")
 #: The rules a test module is held to; fixtures legitimately spell drive paths, raw compares and raw git.
 TEST_RULES = frozenset({"no-window", "browser-per-iteration"})
 #: The rules only a test module is held to: app code reads the real host on purpose.
@@ -624,7 +624,7 @@ def scan_source(source: bytes | str, path: str, rules: frozenset[str],
     scanner.visit(tree)
     hits = []
     for node, rule, message in [*scanner.hits, *_readers.login_lockout_hits(scanner.login_routes, scanner.imports_lockout),
-                               *_readers.tree_hits(tree, rules)]:
+                               *_readers.tree_hits(tree, rules), *_hub_hits(tree, rules)]:
         if rule == "logging-not-print" and (scanner.print_shadowed or scanner.cli or is_cli_path(path)):
             continue
         if not _exempt(rule, _window(node, lines)):

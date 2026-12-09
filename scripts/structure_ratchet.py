@@ -8,10 +8,10 @@ failure message points at the section it breaks.
 
 Baseline keys (`KINDS`): file size, function length (Python from `ast`, JS from a brace matcher), flat
 directory, layer contract, unmeasured JS functions, extra root folders and misplaced files. The
-near-limit band (`BANDS`) is two shrink-only counts, files and functions at or above `near_limit_ratio`
-of their limit, so a split that stops just under the limit fails like a new offender; a baseline from
-before the band loads unchanged and `--update-baseline` records it. Every check also lists the band's
-files, functions and directories as warnings that never fail (sibling `structure_band.py`). The shape
+near-limit band (`BANDS`) is three shrink-only counts, files, functions and directories at or above
+`near_limit_ratio` of their limit, so a split that stops just under the limit fails like a new offender;
+a baseline without a count loads unchanged and `--update-baseline` records it. Every check also lists
+the band's members as warnings that never fail by themselves (sibling `structure_band.py`). The shape
 presets and the root and second-level layout checks (`shape`, `extra_roots`) live in the sibling
 `structure_layout.py`, with the root files, folder types, homes and redundant exceptions of the repo-shape
 contract; an undeclared root is never baselined.
@@ -57,7 +57,7 @@ layout = _load_sibling("structure_layout")
 near_band = _load_sibling("structure_band")
 _baseline = _load_sibling("ratchet_baseline")  # where the baseline lives, and its move into .ratchets/
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = _baseline.repo_root(Path(__file__))
 
 BASELINE_VERSION = 1
 DEFAULT_BASELINE = ".ratchets/structure.json"
@@ -66,7 +66,7 @@ DEFAULT_MAX_FUNCTION_LINES = 100
 DEFAULT_MAX_DIR_MODULES = 40
 DEFAULT_NEAR_LIMIT_RATIO = 0.9
 SPLIT_TARGET_RATIO: float = near_band.SPLIT_TARGET_RATIO
-BANDS: dict[str, tuple[str, str, str, str]] = near_band.BANDS
+BANDS: dict[str, tuple[str, str, str, str, str]] = near_band.BANDS
 DEFAULT_LAYERS: tuple[tuple[str, str], ...] = layout.DEFAULT_LAYERS
 SHAPES = layout.SHAPES
 
@@ -775,11 +775,8 @@ def read_baseline_file(path: Path) -> tuple[dict[str, int], dict[str, int] | Non
         if set(item) != {"key", field} or isinstance(value, bool) or not isinstance(value, int) or value < 1:
             raise ConfigError(f"baseline {path}: malformed entry {item!r} (expected key and a positive {field})")
         out[key] = value
-    band = data.get("band")
-    if band is not None and not (isinstance(band, dict) and set(band) == set(BANDS) and all(
-            isinstance(n, int) and not isinstance(n, bool) and n >= 0 for n in band.values())):
-        raise ConfigError(f"baseline {path}: `band` must hold a count of zero or more for {' and '.join(BANDS)}")
     try:
+        band = near_band.read_counts(data.get("band"))
         records, recorded = layout.read_records(data)
     except ValueError as exc:
         raise ConfigError(f"baseline {path}: {exc}") from exc
@@ -816,8 +813,8 @@ def diff(current: dict[str, int], baseline: dict[str, int]) -> tuple[list[str], 
 
 def summarize(counts: dict[str, int]) -> str:
     kinds = {kind: sum(1 for k in counts if _kind(k) == kind) for kind in KINDS}
-    near = (f", near-limit band {counts['band:files']} file(s) and {counts['band:functions']} function(s)"
-            if "band:files" in counts else "")
+    near = (f", near-limit band {counts['band:files']} file(s), {counts['band:functions']} function(s) and "
+            f"{counts['band:dirs']} folder(s)" if "band:files" in counts else "")
     return (f"{kinds['size']} file(s), {kinds['fn']} function(s), {kinds['dir']} directory(s), "
             f"{kinds['layer']} layer import(s), {kinds['unmeasured']} unmeasured file(s), "
             f"{kinds['root']} extra root(s), {kinds['place']} misplaced folder(s), {kinds['rootfile']} root file(s), "
@@ -827,11 +824,11 @@ def summarize(counts: dict[str, int]) -> str:
 def band_findings(members: dict[str, list[str]], cfg: Config) -> dict[str, Finding]:
     """One `band:<band>` finding per near-limit band, its value the count, its members listed."""
     found = {}
-    for band, (unit, _title, _anchor, advice) in BANDS.items():
+    for band, (unit, _title, _anchor, advice, measure) in BANDS.items():
         low, high = cfg.band_range(band)
         found[f"band:{band}"] = Finding(
             f"band:{band}", len(members[band]),
-            f"{len(members[band])} {unit} at {low:,}-{high:,} lines, the near-limit band "
+            f"{len(members[band])} {unit} at {low:,}-{high:,} {measure}, the near-limit band "
             f"({cfg.near_limit_ratio:.0%} of the limit)",
             advice.format(target=round(high * SPLIT_TARGET_RATIO)) + ", so it lands clear of the band",
             tuple(sorted(members[band])),
@@ -937,10 +934,9 @@ def run(root: Path, *, init: bool, update: bool, allow_additions: bool) -> int:
         print(f"structure ratchet: wrote {cfg.baseline}: {summarize(current)}")
         return EXIT_PASS
 
-    # A baseline from before the band existed takes today's band as its record, so no adopter fails on re-vendor.
-    if band_base is None:
-        band_base = {b: current[f"band:{b}"] for b in BANDS}
-        print(f"structure ratchet: the near-limit band is not recorded in {cfg.baseline} yet -- "
+    band_base, unrecorded = near_band.record_missing(band_base, current)  # no adopter fails on re-vendor
+    if unrecorded:
+        print(f"structure ratchet: {unrecorded} is not recorded in {cfg.baseline} yet -- "
               "`--update-baseline` records it, and from then on it may only shrink")
     baseline.update((f"band:{b}", n) for b, n in band_base.items())
     for group, kinds in layout.RECORD_GROUPS.items():  # the same upgrade rule per layout field; a recorded count stays

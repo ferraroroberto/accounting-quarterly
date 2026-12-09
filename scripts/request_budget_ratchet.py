@@ -102,7 +102,7 @@ ConfigError: type[RuntimeError] = scan.ConfigError
 NotConfirmed: type[RuntimeError] = scan.NotConfirmed
 RULES: tuple[str, ...] = scan.RULES
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = _baseline.repo_root(Path(__file__))
 
 BASELINE_VERSION = 1
 DEFAULT_BASELINE = ".ratchets/request-budget.json"

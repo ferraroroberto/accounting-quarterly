@@ -20,6 +20,16 @@ from pathlib import Path, PurePosixPath
 FOLDER = ".ratchets"
 
 
+def repo_root(script: Path) -> Path:
+    """The repo a ratchet script serves: the nearest folder above it holding `.fleet.toml`.
+
+    The scaffold keeps the scripts one folder deeper (`scripts/ratchets/`) than an adopter's flat
+    `scripts/`, so the bytes cannot say how far up the root is. Two levels up when no folder has one.
+    """
+    here = script.resolve()
+    return next((p for p in here.parents if (p / ".fleet.toml").is_file()), here.parent.parent)
+
+
 def legacy_of(default: str) -> str:
     """The root path a ratchet kept its baseline at before `.ratchets/`: `.ratchets/x.json` -> `.x-ratchet-baseline.json`."""
     return f".{PurePosixPath(default).stem}-ratchet-baseline.json"

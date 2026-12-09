@@ -87,7 +87,7 @@ def _load_sibling(name: str) -> ModuleType:
 
 _baseline = _load_sibling("ratchet_baseline")  # where the baseline lives, and its move into .ratchets/
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = _baseline.repo_root(Path(__file__))
 
 #: Term rule -> the term list key that feeds it.
 TERM_KEYS: dict[str, str] = {

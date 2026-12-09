@@ -2,6 +2,7 @@
 /docs/fleet-glossary.md
 /scripts/box_lock_gate.ps1
 /scripts/comment_ratchet.py
+/scripts/conventions_hub.py
 /scripts/conventions_ratchet.py
 /scripts/conventions_readers.py
 /scripts/conventions_state.py

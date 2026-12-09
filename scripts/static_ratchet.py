@@ -110,7 +110,7 @@ def _load_sibling(name: str) -> ModuleType:
 
 _baseline = _load_sibling("ratchet_baseline")  # where the baseline lives, and its move into .ratchets/
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = _baseline.repo_root(Path(__file__))
 
 #: The exact jscpd release the gate runs. Never `latest`: a new release changes
 #: what counts as a clone and would red-flag every adopter at once.
@@ -222,6 +222,7 @@ class Finding:
     kind: str  # "dup" | "unused" | "lint" | "order"
     files: tuple[str, ...]
     detail: str  # snippet or symbol, for the failure message only
+    line: int = 0  # the first file's line, for a per-file report; never part of the key
 
 
 # ----------------------------------------------------------------- config
@@ -354,7 +355,7 @@ def _ordinals(raw: list[tuple[str, int, Finding]]) -> list[Finding]:
         seen[f.key] += 1
         n = seen[f.key]
         key = f.key if n == 1 else f"{f.key}#{n}"
-        out.append(Finding(key, f.kind, f.files, f.detail))
+        out.append(Finding(key, f.kind, f.files, f.detail, f.line))
     return out
 
 
@@ -378,7 +379,7 @@ def parse_jscpd(report: object, root: Path, excludes: tuple[str, ...]) -> list[F
         files = tuple(sorted((a, b)))
         snippet = " ".join(fragment.split())
         key = f"dup:{digest}:{files[0]}|{files[1]}"
-        raw.append((key, line, Finding(key, "dup", files, snippet[:160])))
+        raw.append((key, line, Finding(key, "dup", files, snippet[:160], line)))
     return _ordinals(raw)
 
 
@@ -407,12 +408,12 @@ def parse_ruff(items: object, root: Path, excludes: tuple[str, ...]) -> list[Fin
             line = _source_line(root / filename, row) or message
             kind = "order" if rule == IMPORT_ORDER_RULE else "lint"
             key = f"{kind}:{rule}:{filename}:{line}"
-            raw.append((key, row, Finding(key, kind, (filename,), f"{rule} {message}: {line}")))
+            raw.append((key, row, Finding(key, kind, (filename,), f"{rule} {message}: {line}", row)))
             continue
         match = _SYMBOL.search(message)
         symbol = match.group(1) if match else _source_line(root / filename, row)
         key = f"unused:{rule}:{filename}:{symbol}"
-        raw.append((key, row, Finding(key, "unused", (filename,), f"{rule} {message}")))
+        raw.append((key, row, Finding(key, "unused", (filename,), f"{rule} {message}", row)))
     return _ordinals(raw)
 
 
@@ -507,11 +508,14 @@ def run_jscpd(root: Path, cfg: Config, runner: Runner = _run) -> list[Finding]:
     return parse_jscpd(report, root, excludes)
 
 
-def run_ruff(root: Path, cfg: Config) -> list[Finding]:
+def run_ruff(root: Path, cfg: Config, files: tuple[str, ...] = ()) -> list[Finding]:
+    """Ruff's findings over the whole tree, or over `files` alone (repo-relative) for a per-file check."""
     rules = ",".join(dict.fromkeys(UNUSED_RULES + cfg.ruff_rules))
+    # Named files bypass ruff's own `exclude` unless forced, so an excluded file stays excluded either way.
+    targets = ["--force-exclude", "--", *files] if files else ["."]
     proc = _run(
         [sys.executable, "-m", "ruff", "check", "--select", rules,
-         "--output-format", "json", "--no-cache", "."],
+         "--output-format", "json", "--no-cache", *targets],
         root, "ruff",
     )
     # ruff exits 0 (clean) or 1 (findings); anything else, or output that is not

@@ -848,7 +848,7 @@ def run(root: Path, *, init: bool, update: bool, allow_additions: bool) -> int:
         print("  Point the reference at what exists now, drop it, or list what a complete tree omits. An intentional "
               "pointer or omission goes in [doc_refs_ratchet] allow_refs (`retired:<term>` for a retired "
               "name); or (reviewed) raise the baseline "
-              "with `--update-baseline --allow-additions`.")
+              "with `--update-baseline --allow-additions` (docs/doc-refs-ratchet.md).")
         return EXIT_RISE
     ports = f"; port :{port}" if port is not None else "; no port declared, ports unchecked"
     trees = (f"; {tree_stats['checked']} layout tree(s) checked, {tree_stats['unanchored']} not anchored, skipped"

@@ -621,6 +621,7 @@ def _report_rose(
             print(f"  {path}: {cur.markers} history marker(s) (baseline {base.markers if base else 'none -- not baselined'})")
             for marker in scan.markers.get(path, []):
                 print(f"      line {marker.line}: {marker.kind}: {marker.text}")
+    print("  What counts as a marker and how to clear one: docs/docs-ratchet.md")
 
 
 def run(root: Path, *, init: bool, update: bool, allow_additions: bool) -> int:

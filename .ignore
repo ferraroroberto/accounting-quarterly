@@ -1,5 +1,17 @@
 # BEGIN vendored-copies (generated from .fleet.toml [vendored]; edit the manifest, not this block)
+/docs/comment-ratchet.md
+/docs/conventions-ratchet.md
+/docs/dead-code-ratchet.md
+/docs/doc-refs-ratchet.md
+/docs/docs-ratchet.md
 /docs/fleet-glossary.md
+/docs/glossary-ratchet.md
+/docs/instruction-ratchet.md
+/docs/personal-data-ratchet.md
+/docs/request-budget-ratchet.md
+/docs/runtime-write-ratchet.md
+/docs/static-ratchet.md
+/docs/structure-ratchet.md
 /scripts/box_lock_gate.ps1
 /scripts/comment_ratchet.py
 /scripts/conventions_hub.py

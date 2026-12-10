@@ -508,7 +508,7 @@ def _check(cfg: Config, tree: Tree, current: Counts, baseline: Counts) -> int:
     if added:
         _report_added(added, tree.found, baseline)
         print("  Poll through the vendored startPoll, declare a background loop, read through the stat cache, use a "
-              "named pool (docs/polling-budget.md). A hit that must stay carries `request-budget-exempt: <reason>`; "
+              "named pool (docs/polling-budget.md; the rules: docs/request-budget-ratchet.md). A hit that must stay carries `request-budget-exempt: <reason>`; "
               "or (reviewed) raise the baseline with `--update-baseline --allow-additions`.")
         _report_context(cfg, tree)
         return EXIT_RISE

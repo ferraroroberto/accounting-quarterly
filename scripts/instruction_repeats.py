@@ -17,6 +17,8 @@ import re
 from dataclasses import dataclass
 
 _WORD = re.compile(r"[^\W_]+")
+# A URL is an address, not restated prose: two files linking the same page share no text.
+_URL = re.compile(r"[a-z][a-z0-9+.-]*://[^\s)>\]]+")
 
 Lines = list[tuple[int, str]]  # (1-based line number, text): the prose a caller chose to compare
 
@@ -29,7 +31,7 @@ class Run:
 
 
 def _words(lines: Lines) -> list[tuple[str, int]]:
-    return [(w, no) for no, text in lines for w in _WORD.findall(text.lower())]
+    return [(w, no) for no, text in lines for w in _WORD.findall(_URL.sub(" ", text.lower()))]
 
 
 def _key(window: list[str]) -> bytes:

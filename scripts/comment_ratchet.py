@@ -901,6 +901,7 @@ def _report_rose(rose: list[str], current: dict[str, list[Ref]], baseline: dict[
         print(f"  {path}: {len(current[path])} (baseline {was if was is not None else 'none -- not baselined'})")
         for ref in current[path]:
             print(f"      line {ref.line}: {ref.text}")
+    print("  What a reference is and how to clear one: docs/comment-ratchet.md")
 
 
 def run(root: Path, *, init: bool, update: bool, allow_additions: bool) -> int:

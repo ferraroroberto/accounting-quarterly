@@ -684,7 +684,7 @@ def run(root: Path, *, init: bool, update: bool, allow_additions: bool) -> int:
     if new:
         _report_new(new)
         print("  Remove the duplication / unused name / flagged pattern, or (reviewed) re-baseline with "
-              "`--update-baseline --allow-additions`.")
+              "`--update-baseline --allow-additions` (docs/static-ratchet.md).")
         return EXIT_NEW
     off = cfg.off_checks()
     scope = f"; {', '.join(off)} OFF" if off else ""

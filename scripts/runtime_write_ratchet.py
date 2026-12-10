@@ -490,7 +490,7 @@ def run(root: Path, *, init: bool, update: bool, allow_additions: bool) -> int:
         _report_added(added, found, baseline)
         print("  Write runtime output under data/ or the runtime root (src/runtime_data.py), make the path "
               "resolvable, or mark a deliberate write `# runtime-write-exempt: <reason>`; or (reviewed) raise "
-              "the baseline with `--update-baseline --allow-additions`.")
+              "the baseline with `--update-baseline --allow-additions` (docs/runtime-write-ratchet.md).")
         if _total(added, "code-folder"):
             return EXIT_RISE
         print("runtime write ratchet: NOT CONFIRMED: the new target(s) above are unresolved -- unknown, not clean")

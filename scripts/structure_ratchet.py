@@ -846,6 +846,7 @@ def _report_rose(rose: list[str], found: dict[str, Finding], baseline: dict[str,
         for member in finding.members:
             print(f"      - {member}")
         print(f"      {finding.advice}. See {LAYOUT_DOC}#{anchor}")
+    print("  The limits and how the ratchet measures them: docs/structure-ratchet.md")
 
 
 def _read_or_refuse(path: Path, cfg: Config, init: bool) -> tuple[dict[str, int], dict[str, int] | None, frozenset[str]] | int:

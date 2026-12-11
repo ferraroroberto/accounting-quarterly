@@ -6,51 +6,11 @@ Automated Stripe payment classification and quarterly reporting system. Classifi
 
 ---
 
-## Quick Start
+## Install and run
 
-### 1. Install dependencies
+[`docs/start-here.md`](docs/start-here.md) takes a fresh clone to a running dashboard, one checked step at a time; [`docs/quick-reference.md`](docs/quick-reference.md) lists the processes, ports, where state lives and what to restart after a change.
 
-```bash
-python -m venv .venv
-# Windows
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-# macOS / Linux
-.venv/bin/pip install -r requirements.txt
-```
-
-### 2. Configure
-
-Copy the example files and edit them:
-
-```bash
-cp config.json.example config.json
-cp classification_rules.json.example classification_rules.json
-cp vendors.json.example vendors.json  # vendor registry (optional; see docs/vendor-registry.md)
-cp divergences.json.example divergences.json  # divergence catalogue (optional; see docs/reconciliation.md)
-cp .env.example .env  # add your Stripe API key (and optional Accounting API settings)
-```
-
-### 3. Launch the dashboard
-
-```bash
-# Windows
-.\.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
-# macOS / Linux
-.venv/bin/streamlit run app/streamlit_app.py
-```
-
-A `launch_app.bat` shortcut is provided for Windows.
-
-### Restart matrix
-
-| You changed | Restart |
-|-------------|---------|
-| Code under `src/` or `app/` | The Streamlit app (stop it, then relaunch with the command above or `launch_app.bat`) |
-| `config.json`, `classification_rules.json` or `vendors.json` **by hand** | The Streamlit app — they are cached in the app process. Edits made in the app's own Configuration / Vendors tabs apply at once |
-| `divergences.json`, `gestor_notes.md`, `data/accounting.db` | Nothing — read on use (click **↺ Refresh** where a tab caches for 5 minutes, see [Performance & Caching](docs/performance-caching.md)) |
-| Anything, for the CLI | Nothing — each `close_quarter.py` run is a new process that re-reads code and config |
-
-### Verification gate
+## Verification gate
 
 ```powershell
 # Windows: byte-compile, the vendored ratchets, then the full pytest suite
@@ -79,6 +39,8 @@ The instruction ratchet lints the instruction files (`CLAUDE.md`, `AGENTS.md`, a
 The doc-refs ratchet fails when `README.md`, `CLAUDE.md` or a file under `docs/` names a repo path, `python -m` module, relative link or loopback port that does not exist, beyond `.doc-refs-ratchet-baseline.json`. Fix the reference rather than baselining it; a path named on purpose, such as a folder created at run time, stays in the baseline, and exit 3 fails as not confirmed.
 
 The dead-code ratchet fails when a new Python function, class or method appears that nothing in the repo refers to, beyond `.dead-code-ratchet-baseline.json`. Delete it or call it rather than baselining it; exit 3 also fails as not confirmed.
+
+The start here ratchet fails when [`docs/start-here.md`](docs/start-here.md) or [`docs/quick-reference.md`](docs/quick-reference.md) is missing, this README stops linking the first, a step loses its `Check:` or `If it fails:` line, the closing **For an agent** block goes, or template text is left in either page. Fix the page rather than baselining it; exit 3 also fails as not confirmed.
 
 The request-budget ratchet fails when a fixed-rate browser poll that reaches the server, a poll under 2 s, an undeclared fast server loop, a directory walk in a request handler, a submit to the shared default pool or a web app without the request-timing middleware is new beyond `.request-budget-ratchet-baseline.json`. This Streamlit app serves no JavaScript of its own, so there is no poll helper or middleware to vendor and `scan-per-request` prints OFF (no `handler_dirs`). A loop that must run while nobody is viewing is declared under `[[request_budget.loops]]` in `.fleet.toml` with its reason; exit 3 also fails as not confirmed.
 

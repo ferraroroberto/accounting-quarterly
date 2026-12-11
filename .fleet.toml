@@ -12,6 +12,8 @@ depends_on  = ["local-llm-hub"]
 # Vendored byte-for-byte from project-scaffolding. sha = the source repo commit
 # the copy was taken from; /propagate-vendored hash-verifies + bumps.
 [vendored]
+start_here_ratchet = { src = "scripts/ratchets/start_here_ratchet.py", sha = "adbee1bb5cb91ec62955d6aa37a9fce6c3636b32", dest = "scripts/start_here_ratchet.py" }
+start_here_ratchet_doc = { src = "docs/start-here-ratchet.md", sha = "adbee1bb5cb91ec62955d6aa37a9fce6c3636b32", dest = "docs/start-here-ratchet.md" }
 docs_ratchet = { src = "scripts/ratchets/docs_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/docs_ratchet.py" }
 dead_code_ratchet = { src = "scripts/ratchets/dead_code_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/dead_code_ratchet.py" }
 doc_refs_ratchet = { src = "scripts/ratchets/doc_refs_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/doc_refs_ratchet.py" }
@@ -96,7 +98,8 @@ repeated_text_words = 12
 # (scripts/verify-before-ship.ps1) runs scripts/doc_refs_ratchet.py, which fails when
 # README.md, CLAUDE.md or docs/**/*.md names a repo path, `python -m` module, relative
 # link or loopback port that does not exist, beyond .doc-refs-ratchet-baseline.json.
-# allow_refs lists what the docs name on purpose: the local-llm-hub port, and
+# allow_refs lists what the docs name on purpose: the local-llm-hub port, Streamlit's
+# default port, and
 # data/backups, which `close_quarter.py relink --apply` creates beside the database at
 # run time. Exit 3 (git unusable, an unreadable file) is NOT CONFIRMED; the gate stage
 # fails on any non-zero exit. Procedure: project-scaffolding docs/doc-refs-ratchet.md.
@@ -104,7 +107,7 @@ repeated_text_words = 12
 enabled    = true
 trees    = true
 baseline   = ".ratchets/doc-refs.json"
-allow_refs = [":8000", "data/backups"]
+allow_refs = [":8000", ":8501", "data/backups"]
 
 # [dead_code_ratchet] -- the scaffold's unreferenced-definition ratchet. The gate
 # (scripts/verify-before-ship.ps1) runs scripts/dead_code_ratchet.py, which fails when a
@@ -231,3 +234,11 @@ baseline = ".ratchets/glossary.json"
 enabled  = true
 baseline = ".ratchets/personal-data.json"
 exclude  = ["LICENSE"]
+
+# [start_here_ratchet] -- scripts/start_here_ratchet.py fails when docs/start-here.md or
+# docs/quick-reference.md is missing or hollow, or README.md stops linking the first, beyond
+# .ratchets/start-here.json. Exit 3 (a page that cannot be read) fails the gate.
+# Mechanism: project-scaffolding docs/start-here-ratchet.md.
+[start_here_ratchet]
+enabled  = true
+baseline = ".ratchets/start-here.json"

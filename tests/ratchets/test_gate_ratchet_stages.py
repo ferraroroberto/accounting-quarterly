@@ -5,6 +5,7 @@ exit, so exit 1 (a new finding) and exit 3 (a detector that could not run) both 
 the gate, and neither is a pass. The scripts run against throwaway git trees, never
 this repo's own.
 """
+import json
 import os
 import re
 import subprocess
@@ -35,6 +36,17 @@ def test_the_gate_runs_the_script_directly_on_the_whole_tree(name):
     assert len(stages) == 1
     assert f'"{name} ratchet"' in stages[0]
     assert re.search(rf'&\s+\$py\s+"scripts/{script}"\s*}}', stages[0])
+
+
+def test_the_gate_runs_the_start_here_ratchet_with_an_empty_baseline():
+    stages = [line for line in _gate_stage_lines() if "start_here_ratchet.py" in line]
+    assert len(stages) == 1
+    assert re.search(r'&\s+\$py\s+"scripts/start_here_ratchet.py"\s*}', stages[0])
+    config = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
+    assert config["start_here_ratchet"]["enabled"] is True
+    assert "exempt" not in config["start_here_ratchet"]
+    baseline = REPO_ROOT / config["start_here_ratchet"]["baseline"]
+    assert json.loads(baseline.read_text(encoding="utf-8"))["hits"] == []
 
 
 def test_invoke_stage_fails_on_any_non_zero_exit():

@@ -34,6 +34,7 @@ Each is a stage of `scripts/verify-before-ship.ps1` running a vendored script, c
 - `[request_budget_ratchet]`: `docs/request-budget-ratchet.md`.
 - `[personal_data_ratchet]`: `docs/personal-data-ratchet.md`. `LICENSE` alone is excluded; the baseline records findings already in the tree and only shrinks.
 - `[glossary_ratchet]`: `docs/glossary-ratchet.md`.
+- `[start_here_ratchet]`: `docs/start-here-ratchet.md`.
 ## Internal architecture
 
 [`docs/architecture.mmd`](docs/architecture.mmd) is a hand-authored Mermaid diagram of this repo's own internal structure — `src/` ingestion + the Spanish tax engine, `app/`'s Streamlit tabs, the SQLite store, and external dependencies (Stripe, Frankfurter, local-llm-hub, IntegraLOOP/BILOOP). Update it in the same PR as any material structural change (a module added/moved/renamed, a new external dependency, a new tab) — same anti-staleness contract as this repo's own `.fleet.toml` `description` field. It is not auto-generated and not covered by the pytest suite.

@@ -15,7 +15,7 @@
 ├── scripts/
 │   ├── close_quarter.py           # Quarter-close CLI over src/close_pipeline.py (see [close-quarter-cli.md](close-quarter-cli.md))
 │   ├── clean_invoice_activity_type.py  # One-off: NULL the non-activity values old rows hold in invoices.activity_type (dry run by default, --apply writes)
-│   ├── verify-before-ship.ps1     # Pre-ship gate: byte-compile, static ratchet, comment ratchet (comments, docstrings, history phrases), conventions ratchet, docs ratchet, structure ratchet, instruction ratchet, doc-refs ratchet, dead-code ratchet, request budget ratchet, personal data ratchet, pytest
+│   ├── verify-before-ship.ps1     # Pre-ship gate: byte-compile, static ratchet, comment ratchet (comments, docstrings, history phrases), conventions ratchet, docs ratchet, structure ratchet, instruction ratchet, doc-refs ratchet, dead-code ratchet, request budget ratchet, personal data ratchet, start here ratchet, pytest
 │   ├── docs_ratchet.py            # Vendored from project-scaffolding (never edited here): README size + history-marker ratchet
 │   ├── structure_ratchet.py       # Vendored from project-scaffolding (never edited here): file-size, function-length, flat-directory, src→app and root-layout ratchet
 │   ├── instruction_ratchet.py     # Vendored from project-scaffolding (never edited here): prompt-audit lint ratchet over CLAUDE.md, AGENTS.md, rules and skills
@@ -27,6 +27,7 @@
 │   ├── conventions_ratchet.py     # Vendored from project-scaffolding (never edited here): ratchet on subprocess spawns without creationflags, print() in library code and hardcoded drive paths
 │   ├── static_ratchet.py          # Vendored from project-scaffolding (never edited here): ratchet on duplicate blocks, unused names and curated bug/security patterns
 │   ├── personal_data_ratchet.py   # Vendored from project-scaffolding (never edited here): ratchet on local paths, emails, handles and term-list words in tracked files
+│   ├── start_here_ratchet.py      # Vendored from project-scaffolding (never edited here): ratchet on the two guide pages and the README link to them
 ├── src/                           # Core business logic
 │   ├── models.py                  # Pydantic data models (Payment, ClassifiedPayment, ...)
 │   ├── _json_store.py             # Shared cached-JSON store backing config.py and rules_engine.py

@@ -29,6 +29,9 @@ log = get_logger(__name__)
 # on this machine.
 HUB_BASE_URL = "http://127.0.0.1:8000"
 HUB_MODEL = "gemini_pro"  # stable alias — never the display name
+# The hub logs this on its request and error rows, so a failure names the feature that sent it.
+# term-app-exempt: the hub-caller ADR fixes this value as <repo>/<feature>
+HUB_CLIENT_ID = "accounting-quarterly/invoice-ocr"
 
 # Reply cap for one extraction: room for a multi-page invoice's line items as JSON.
 # A reply cut at the cap is invalid JSON and surfaces as a parse failure, so raise
@@ -216,7 +219,11 @@ def _extract_via_hub(pdf_bytes: bytes, pdf_name: str, model: Optional[str] = Non
     model = model or os.getenv("LLM_HUB_MODEL", HUB_MODEL)
     log.info("Extracting %s via local-llm-hub (%s, model=%s)…", pdf_name, base_url, model)
 
-    client = Anthropic(api_key="local-dummy", base_url=base_url)
+    client = Anthropic(
+        api_key="local-dummy",
+        base_url=base_url,
+        default_headers={"X-Client-Id": HUB_CLIENT_ID},
+    )
     pdf_b64 = base64.b64encode(pdf_bytes).decode("ascii")
     response = client.messages.create(
         model=model,

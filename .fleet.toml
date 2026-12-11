@@ -155,14 +155,15 @@ extra_history_patterns = [
 # .conventions-ratchet-baseline.json. Enabled rules: no-window (Windows-hosted app that
 # spawns subprocesses), logging-not-print (print() in app/ and src/ library code),
 # no-drive-path (no hardcoded drive paths) and subprocess-timeout (every
-# subprocess.run/call/check_call/check_output passes timeout=). secret-compare and git-wrapper stay off:
+# subprocess.run/call/check_call/check_output passes timeout=) and hub-client-id (every
+# local-llm-hub client sends X-Client-Id). secret-compare and git-wrapper stay off:
 # the repo has no constant-time-compare or git-spawn helper for them to route through.
 # Exit 3 (git unusable, a file that cannot be parsed) is NOT CONFIRMED; the gate stage
 # fails on any non-zero exit. Procedure: project-scaffolding docs/conventions-ratchet.md.
 [conventions_ratchet]
 enabled  = true
 baseline = ".ratchets/conventions.json"
-rules    = ["no-window", "logging-not-print", "no-drive-path", "subprocess-timeout", "browser-per-iteration", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored"]
+rules    = ["no-window", "logging-not-print", "no-drive-path", "subprocess-timeout", "browser-per-iteration", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored", "hub-client-id"]
 
 # Outbound HTTP goes through the pooled session, not a bare requests call.
 [[conventions_ratchet.must_use]]

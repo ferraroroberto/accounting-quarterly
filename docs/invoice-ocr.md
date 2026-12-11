@@ -4,7 +4,7 @@ The **Invoice OCR** tab extracts Spanish accounting data from any PDF — invoic
 
 ## Extraction provider
 
-Extraction always routes through local-llm-hub at `http://127.0.0.1:8000`, via the Anthropic SDK and a `document` content block, model alias `gemini_pro` — no Google credentials are needed on this machine, since the hub holds the Google session. This keeps all LLM access flowing through the local-llm-hub for central LAN access and observability. Override the hub endpoint/alias with `LLM_HUB_BASE_URL` / `LLM_HUB_MODEL` if needed.
+Extraction always routes through local-llm-hub at `http://127.0.0.1:8000`, via the Anthropic SDK and a `document` content block, model alias `gemini_pro` — no Google credentials are needed on this machine, since the hub holds the Google session. This keeps all LLM access flowing through the local-llm-hub for central LAN access and observability. Override the hub endpoint/alias with `LLM_HUB_BASE_URL` / `LLM_HUB_MODEL` if needed. Every request sends `X-Client-Id: <repo>/invoice-ocr`, so the hub names this feature on its request and error rows.
 
 ## Invoice directories
 

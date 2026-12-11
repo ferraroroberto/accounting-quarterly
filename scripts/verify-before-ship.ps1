@@ -66,7 +66,7 @@
       10c. start here ratchet - docs/start-here.md or docs/quick-reference.md missing
                          or hollow, or README.md not linking the first, beyond
                          .ratchets/start-here.json, fails. Whole tree, never routed;
-                         exit 3 (not confirmed) fails, never a pass.
+                         a not-confirmed run (exit 3) fails, never a pass.
       11. pytest      - the unit suite, bracketed by the runtime write probe
                          (--snapshot before, --probe after): any untracked or ignored
                          file the tests left under a code folder fails

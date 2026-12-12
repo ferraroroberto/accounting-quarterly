@@ -1,0 +1,123 @@
+# The security ratchet's own Semgrep rules: patterns no maintained scanner ships.
+# scripts/security_ratchet.py passes this file to `semgrep scan --config` beside the
+# registry packs. Each rule has a positive and a negative test file under
+# tests/ratchets/security/fixtures/ in project-scaffolding. Severity: ERROR is High
+# (always fails when new), WARNING is Medium, INFO is Low. Reference:
+# docs/security-ratchet.md. Vendor-verbatim (manifest key `security_rules`).
+rules:
+  - id: auth-fail-open
+    languages: [python]
+    severity: ERROR
+    message: >-
+      An authentication or permission check returns True from an exception handler,
+      so an error grants access. Return False, or let the error reach the caller.
+    metadata: {cwe: "CWE-306"}
+    patterns:
+      - pattern-inside: |
+          def $FUNC(...):
+            ...
+      - metavariable-regex:
+          metavariable: $FUNC
+          regex: (?i).*(auth|login|verify|password|passwd|token|allowed|permitted|permission|authori[sz]).*
+      - pattern-either:
+          - pattern: |
+              try:
+                ...
+              except $EXC:
+                ...
+                return True
+          - pattern: |
+              try:
+                ...
+              except:
+                ...
+                return True
+
+  - id: streamlit-unsafe-html
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Streamlit renders this value as raw HTML (`unsafe_allow_html=True`), so text that
+      reaches it can inject script. Escape it with `html.escape`, or pass a literal.
+    metadata: {cwe: "CWE-79"}
+    patterns:
+      - pattern-either:
+          - pattern: $ST.markdown($X, ..., unsafe_allow_html=True, ...)
+          - pattern: $ST.write($X, ..., unsafe_allow_html=True, ...)
+          - pattern: $ST.caption($X, ..., unsafe_allow_html=True, ...)
+      - pattern-not: $ST.$F("...", ...)
+      - pattern-not: $ST.$F(html.escape(...), ...)
+
+  - id: sql-built-from-values
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL text is built from a value with an f-string, `+`, `%` or `.format`, then
+      executed. Bind the value as a parameter (`?` or `%s`) instead.
+    metadata: {cwe: "CWE-89"}
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$EXEC(f"...{$X}...", ...)
+          - pattern: $DB.$EXEC("..." + $X, ...)
+          - pattern: $DB.$EXEC("..." % $X, ...)
+          - pattern: $DB.$EXEC("...".format(..., $X, ...), ...)
+      - metavariable-regex:
+          metavariable: $EXEC
+          regex: ^(execute|executemany|executescript|exec_driver_sql)$
+      # A placeholder list or a column list is SQL the code wrote itself, not a value.
+      - pattern-not: $DB.$EXEC(f"...{$S.join(...)}...", ...)
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?i)^(?!.*(placeholder|marks|qmarks|cols|columns|fields|table|where|clause|order|params_sql|sql)).*$
+
+  - id: joblib-load-without-digest
+    languages: [python]
+    severity: WARNING
+    message: >-
+      `joblib.load` runs code from the file it reads. Check the file's digest against a
+      known value with `hashlib` in the same function before loading it.
+    metadata: {cwe: "CWE-502"}
+    patterns:
+      - pattern: joblib.load(...)
+      - pattern-not-inside: |
+          def $F(...):
+            ...
+            <... hashlib.$ALG(...) ...>
+            ...
+
+  - id: ai-safety-filter-off
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A model safety filter is switched off. Keep the provider default, or record the
+      reason with a `security-exempt:` comment.
+    metadata: {cwe: "CWE-1327"}
+    pattern-either:
+      # `.OFF` alone is too wide: only the harm-threshold enum counts.
+      - patterns:
+          - pattern-either:
+              - pattern: $T.BLOCK_NONE
+              - pattern: $T.OFF
+          - metavariable-regex:
+              metavariable: $T
+              regex: (^|.*\.)HarmBlockThreshold$
+      - pattern: |
+          {..., "threshold": "BLOCK_NONE", ...}
+      - pattern: |
+          {..., "threshold": "OFF", ...}
+      - pattern: $S(..., threshold="BLOCK_NONE", ...)
+      - pattern: $S(..., threshold="OFF", ...)
+      - pattern: $S(..., disable_safety_checker=True, ...)
+
+  - id: unbounded-image-decode
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Pillow's decompression-bomb limit is removed, so one small file can exhaust memory.
+      Keep `Image.MAX_IMAGE_PIXELS`, or lower it.
+    metadata: {cwe: "CWE-400"}
+    pattern-either:
+      - pattern: $IMG.MAX_IMAGE_PIXELS = None
+      - pattern: $IMG.MAX_IMAGE_PIXELS = 0
+      - pattern: warnings.simplefilter("ignore", $IMG.DecompressionBombWarning)
+      - pattern: warnings.filterwarnings("ignore", category=$IMG.DecompressionBombWarning)

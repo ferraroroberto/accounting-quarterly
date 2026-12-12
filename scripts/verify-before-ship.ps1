@@ -163,6 +163,7 @@ Invoke-Stage "glossary ratchet" { & $py "scripts/glossary_ratchet.py" }
 Invoke-Stage "personal data ratchet" { & $py "scripts/personal_data_ratchet.py" }
 # Not path-routed: a README edit can drop the link without touching either page.
 Invoke-Stage "start here ratchet" { & $py "scripts/start_here_ratchet.py" }
+Invoke-Stage "security ratchet" { & $py "scripts/security_ratchet.py" }
 # Runtime write probe, first half: what already sits untracked or ignored under
 # the code folders, so the probe after the tests names only what they wrote.
 $runtimeSnapshot = Join-Path ([IO.Path]::GetTempPath()) "runtime-write-snapshot-$PID.json"

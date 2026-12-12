@@ -604,7 +604,7 @@ def run_pip_audit(root: Path, cfg: Config, col: _Collector) -> None:
     parse_pip_audit(_json(proc, "pip-audit"), col, manifest)
 
 
-def run_osv(root: Path, cfg: Config, col: _Collector) -> None:
+def run_osv(root: Path, _cfg: Config, col: _Collector) -> None:
     exe = find_exe("osv-scanner")
     if exe is None:
         raise NotRun("not installed")
@@ -614,7 +614,7 @@ def run_osv(root: Path, cfg: Config, col: _Collector) -> None:
     parse_osv(_json(proc, "osv-scanner"), col)
 
 
-def run_npm_audit(root: Path, cfg: Config, col: _Collector) -> None:
+def run_npm_audit(root: Path, _cfg: Config, col: _Collector) -> None:
     exe = find_exe("npm")
     if exe is None:
         raise NotRun("not installed")

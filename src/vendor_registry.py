@@ -478,6 +478,7 @@ def apply_vendor_registry(
             if not updates:
                 continue
             sets = ", ".join(f"{c} = :{c}" for c in updates)
+            # security-exempt: column names are the literals of registry_updates_for; values are bound.
             conn.execute(f"UPDATE invoices SET {sets} WHERE id = :_id", {**updates, "_id": row["id"]})
             result.rows_updated += 1
             period = _period_label(row.get("invoice_date"))

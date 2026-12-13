@@ -28,7 +28,7 @@ def compute_file_hash(
 ) -> str:
     """MD5 of the PDF at ``filename`` (relative to the ``direction`` invoice dir)."""
     pdf_path = resolve_invoice_dir(direction, config) / filename
-    return hashlib.md5(pdf_path.read_bytes()).hexdigest()
+    return hashlib.md5(pdf_path.read_bytes(), usedforsecurity=False).hexdigest()
 
 
 def needs_extraction(

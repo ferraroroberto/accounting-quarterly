@@ -244,6 +244,7 @@ def upsert_invoice(data: dict, db_path: Optional[str | Path] = None) -> str:
         cols = ", ".join(values)
         params = ", ".join(f":{c}" for c in values)
         sets = ",\n                ".join(f"{c} = excluded.{c}" for c in update_cols)
+        # security-exempt: column names are the literal keys of _invoice_row_values; values are bound.
         conn.execute(f"""
             INSERT INTO invoices ({cols}) VALUES ({params})
             ON CONFLICT(filename, direction) DO UPDATE SET
@@ -339,6 +340,7 @@ def update_invoice_fields(
         updates["reviewed_at"] = datetime.now().isoformat(timespec="seconds")
 
         sets = ", ".join(f"{c} = :{c}" for c in updates)
+        # security-exempt: column names are INVOICE_EDITABLE_FIELDS (checked above) and literals; values are bound.
         conn.execute(f"UPDATE invoices SET {sets} WHERE id = :_id", {**updates, "_id": invoice_id})
         conn.commit()
         if changed:

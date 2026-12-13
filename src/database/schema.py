@@ -85,6 +85,7 @@ def _ensure_transactions_schema(conn: sqlite3.Connection) -> None:
         if col in existing:
             continue
         try:
+            # security-exempt: column and DDL come from _TRANSACTIONS_COLUMNS; identifiers cannot be bound.
             conn.execute(f"ALTER TABLE transactions ADD COLUMN {col} {ddl}")
             log.info("ℹ️ Migrated DB: added transactions.%s", col)
         except Exception as exc:
@@ -98,11 +99,13 @@ def _drop_retired_transactions_columns(conn: sqlite3.Connection, existing: set[s
     for col in _RETIRED_TRANSACTIONS_COLUMNS:
         if col not in existing:
             continue
+        # security-exempt: column comes from _RETIRED_TRANSACTIONS_COLUMNS; identifiers cannot be bound.
         filled = conn.execute(f"SELECT COUNT(*) FROM transactions WHERE {col} IS NOT NULL").fetchone()[0]
         if filled:
             log.warning("⚠️ transactions.%s kept: %d rows hold a value", col, filled)
             continue
         try:
+            # security-exempt: column comes from _RETIRED_TRANSACTIONS_COLUMNS; identifiers cannot be bound.
             conn.execute(f"ALTER TABLE transactions DROP COLUMN {col}")
             log.info("ℹ️ Migrated DB: dropped transactions.%s", col)
         except Exception as exc:
@@ -158,6 +161,7 @@ def _ensure_invoices_schema(conn: sqlite3.Connection) -> None:
     for col, ddl in additions.items():
         if col not in existing:
             try:
+                # security-exempt: column and DDL come from the `additions` literal above; identifiers cannot be bound.
                 conn.execute(f"ALTER TABLE invoices ADD COLUMN {col} {ddl}")
                 log.info("ℹ️ Migrated DB: added invoices.%s", col)
             except Exception as exc:
@@ -179,6 +183,7 @@ def backfill_invoice_ledger_fields(conn: sqlite3.Connection) -> dict[str, int]:
     """
     counts: dict[str, int] = {}
     for col in ("deductible_pct_vat", "deductible_pct_irpf"):
+        # security-exempt: column comes from the literal pair of this loop; identifiers cannot be bound.
         cur = conn.execute(
             f"UPDATE invoices SET {col} = COALESCE(deductible_pct, 100.0) WHERE {col} IS NULL"
         )

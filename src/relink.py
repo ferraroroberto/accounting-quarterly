@@ -72,7 +72,7 @@ def _key(path: str | Path) -> str:
 
 
 def _md5(path: Path) -> str:
-    return hashlib.md5(path.read_bytes()).hexdigest()
+    return hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
 
 
 def load_manifests(paths: list[str | Path]) -> dict[str, str]:

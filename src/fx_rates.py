@@ -382,6 +382,7 @@ def get_currencies_in_use(db_path: Optional[str | Path] = None) -> list[str]:
         found: set[str] = set(SUPPORTED_CURRENCIES)
         for table, col in (("invoices", "original_currency"), ("transactions", "currency")):
             try:
+                # security-exempt: table and column come from the literal pairs of this loop.
                 rows = conn.execute(
                     f"SELECT DISTINCT {col} FROM {table} WHERE {col} IS NOT NULL"
                 ).fetchall()

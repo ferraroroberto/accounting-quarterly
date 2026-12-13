@@ -1,19 +1,4 @@
 {
   "version": 1,
-  "entries": [
-    {"key": "semgrep:python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5:src/invoice_ingest.py:69c5ff27f0d1", "file": "src/invoice_ingest.py"},
-    {"key": "semgrep:python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5:src/invoice_ocr.py:024b66444189", "file": "src/invoice_ocr.py"},
-    {"key": "semgrep:python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5:src/relink.py:baeffb31712f", "file": "src/relink.py"},
-    {"key": "semgrep:sql-built-from-values:scripts/clean_invoice_activity_type.py:e1a50c820ce2", "file": "scripts/clean_invoice_activity_type.py"},
-    {"key": "semgrep:sql-built-from-values:src/database/invoices.py:eeff5c3cf07e", "file": "src/database/invoices.py"},
-    {"key": "semgrep:sql-built-from-values:src/database/invoices.py:f3a56895212e", "file": "src/database/invoices.py"},
-    {"key": "semgrep:sql-built-from-values:src/database/schema.py:05c204377186", "file": "src/database/schema.py"},
-    {"key": "semgrep:sql-built-from-values:src/database/schema.py:aed638285b78", "file": "src/database/schema.py"},
-    {"key": "semgrep:sql-built-from-values:src/database/schema.py:bfca3bf7dc4c", "file": "src/database/schema.py"},
-    {"key": "semgrep:sql-built-from-values:src/database/schema.py:fc142e220619", "file": "src/database/schema.py"},
-    {"key": "semgrep:sql-built-from-values:src/database/schema.py:ff83ed8cb21c", "file": "src/database/schema.py"},
-    {"key": "semgrep:sql-built-from-values:src/fixed_assets.py:e3334b2ff619", "file": "src/fixed_assets.py"},
-    {"key": "semgrep:sql-built-from-values:src/fx_rates.py:3fceb68b32ed", "file": "src/fx_rates.py"},
-    {"key": "semgrep:sql-built-from-values:src/vendor_registry.py:e62f4f2e4752", "file": "src/vendor_registry.py"}
-  ]
+  "entries": []
 }

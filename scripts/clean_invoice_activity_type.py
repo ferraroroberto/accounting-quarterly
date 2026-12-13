@@ -44,6 +44,7 @@ def find_non_activity_values(conn: sqlite3.Connection) -> dict[str, int]:
 
 def clear_non_activity_values(conn: sqlite3.Connection) -> int:
     """Set every non-activity `activity_type` to NULL; returns the rows changed."""
+    # security-exempt: _NON_ACTIVITY is a module constant of `?` placeholders; the values are bound.
     cur = conn.execute(f"UPDATE invoices SET activity_type = NULL WHERE {_NON_ACTIVITY}", ACTIVITIES)
     conn.commit()
     return cur.rowcount

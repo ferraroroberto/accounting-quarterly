@@ -603,6 +603,7 @@ def update_fixed_asset(conn: sqlite3.Connection, asset_id: int, changes: dict[st
     changed = [c for c in EDITABLE_FIELDS if new_row[c] != old_row[c]]
     if changed:
         sets = ", ".join(f"{c} = :{c}" for c in changed)
+        # security-exempt: column names are filtered from EDITABLE_FIELDS; values are bound.
         conn.execute(
             f"UPDATE fixed_assets SET {sets}, updated_at = datetime('now') WHERE id = :_id",
             {**{c: new_row[c] for c in changed}, "_id": asset_id},

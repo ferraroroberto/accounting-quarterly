@@ -276,7 +276,7 @@ def extract_invoice(
 
     with open(pdf_path, "rb") as fh:
         pdf_bytes = fh.read()
-    file_hash = hashlib.md5(pdf_bytes).hexdigest()
+    file_hash = hashlib.md5(pdf_bytes, usedforsecurity=False).hexdigest()
 
     raw_text = _extract_via_hub(pdf_bytes, pdf_path.name, model)
 

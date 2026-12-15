@@ -53,7 +53,8 @@ rules:
     severity: ERROR
     message: >-
       SQL text is built from a value with an f-string, `+`, `%` or `.format`, then
-      executed. Bind the value as a parameter (`?` or `%s`) instead.
+      executed. Bind the value as a parameter (`?` or `%s`) instead; a table or column
+      name goes through a `quote_identifier` helper.
     metadata: {cwe: "CWE-89"}
     patterns:
       - pattern-either:
@@ -68,7 +69,14 @@ rules:
       - pattern-not: $DB.$EXEC(f"...{$S.join(...)}...", ...)
       - metavariable-regex:
           metavariable: $X
-          regex: (?i)^(?!.*(placeholder|marks|qmarks|cols|columns|fields|table|where|clause|order|params_sql|sql)).*$
+          regex: (?i)^(?!.*(placeholder|marks|cols|columns|fields|params_sql)).*$
+      # An identifier cannot be bound as a parameter, so code that builds one says so by quoting it.
+      # This clears that one value only; any other value in the same statement is still reported.
+      - metavariable-pattern:
+          metavariable: $X
+          patterns:
+            - pattern-not: quote_identifier(...)
+            - pattern-not: $O.quote_identifier(...)
 
   - id: joblib-load-without-digest
     languages: [python]

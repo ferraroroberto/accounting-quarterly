@@ -13,8 +13,8 @@ depends_on  = ["local-llm-hub"]
 # the copy was taken from; /propagate-vendored hash-verifies + bumps.
 [vendored]
 security_ratchet = { src = "scripts/ratchets/security_ratchet.py", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "scripts/security_ratchet.py" }
-security_rules = { src = "scripts/ratchets/security_rules.yaml", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "scripts/security_rules.yaml" }
-security_ratchet_doc = { src = "docs/security-ratchet.md", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "docs/security-ratchet.md" }
+security_rules = { src = "scripts/ratchets/security_rules.yaml", sha = "81ade06563e026395e1b9d9e6e590fd80320f1fd", dest = "scripts/security_rules.yaml" }
+security_ratchet_doc = { src = "docs/security-ratchet.md", sha = "81ade06563e026395e1b9d9e6e590fd80320f1fd", dest = "docs/security-ratchet.md" }
 start_here_ratchet = { src = "scripts/ratchets/start_here_ratchet.py", sha = "adbee1bb5cb91ec62955d6aa37a9fce6c3636b32", dest = "scripts/start_here_ratchet.py" }
 start_here_ratchet_doc = { src = "docs/start-here-ratchet.md", sha = "adbee1bb5cb91ec62955d6aa37a9fce6c3636b32", dest = "docs/start-here-ratchet.md" }
 docs_ratchet = { src = "scripts/ratchets/docs_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/docs_ratchet.py" }

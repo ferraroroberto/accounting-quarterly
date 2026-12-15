@@ -375,7 +375,9 @@ def parse_jscpd(report: object, root: Path, excludes: tuple[str, ...]) -> list[F
             raise NotConfirmed(f"jscpd report entry is malformed: {exc!r}") from exc
         if is_excluded(a, excludes) or is_excluded(b, excludes):
             continue
-        digest = hashlib.sha1(" ".join(fragment.split()).encode("utf-8")).hexdigest()[:12]
+        # security-exempt: a content fingerprint for a baseline key, not a signature; another algorithm
+        # would re-key every committed baseline.
+        digest = hashlib.sha1(" ".join(fragment.split()).encode("utf-8"), usedforsecurity=False).hexdigest()[:12]
         files = tuple(sorted((a, b)))
         snippet = " ".join(fragment.split())
         key = f"dup:{digest}:{files[0]}|{files[1]}"
@@ -461,11 +463,16 @@ def is_native_crash(returncode: int) -> bool:
 
 
 def _jscpd_attempt(
-    cmd: list[str], root: Path, runner: Runner,
+    cmd: list[str], ignore: tuple[str, ...], root: Path, runner: Runner,
 ) -> tuple[subprocess.CompletedProcess[str], object | None]:
-    """One jscpd run in a fresh output folder -> (process, parsed report, None when absent)."""
+    """One jscpd run in a fresh folder -> (process, parsed report, None when absent)."""
     with tempfile.TemporaryDirectory(prefix="static-ratchet-") as out_dir:
-        proc = runner([*cmd, "--output", out_dir], root, "jscpd")
+        # The ignore list grows with every vendored component, and `npx` goes through cmd.exe,
+        # which refuses a command line over 8,191 characters: the list travels in a file.
+        config = Path(out_dir) / "jscpd-config.json"
+        # runtime-write-exempt: the run's own temporary folder, removed when the attempt ends
+        config.write_text(json.dumps({"ignore": ignore}), encoding="utf-8")
+        proc = runner([*cmd, "--config", str(config), "--output", out_dir], root, "jscpd")
         report_path = Path(out_dir) / "jscpd-report.json"
         if not report_path.is_file():
             return proc, None
@@ -485,9 +492,8 @@ def run_jscpd(root: Path, cfg: Config, runner: Runner = _run) -> list[Finding]:
         "--reporters", "json", "--silent",
         "--format", JSCPD_FORMATS,
         "--min-lines", str(cfg.min_lines), "--min-tokens", str(cfg.min_tokens),
-        "--ignore", ",".join(excludes),
     ]
-    proc, report = _jscpd_attempt(cmd, root, runner)
+    proc, report = _jscpd_attempt(cmd, excludes, root, runner)
     if report is None and is_native_crash(proc.returncode):
         # A native crash is intermittent and says nothing about the tree: retry once,
         # keeping the first exit code and stderr tail so the cause survives either way.
@@ -497,7 +503,7 @@ def run_jscpd(root: Path, cfg: Config, runner: Runner = _run) -> list[Finding]:
             f"{_tail(proc.stderr or proc.stdout)} -- retrying once",
             file=sys.stderr,
         )
-        proc, report = _jscpd_attempt(cmd, root, runner)
+        proc, report = _jscpd_attempt(cmd, excludes, root, runner)
         if report is None:
             raise NotConfirmed(
                 f"jscpd crashed twice without a report (exit {first}, then {proc.returncode}): "

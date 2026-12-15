@@ -14,6 +14,7 @@ Why a ratchet rather than a weekly audit: an audit re-finds the same duplication
 | Import order (stdlib, third-party, local) | ruff `I001` (same ruff call) | not covered |
 
 - **`jscpd` is pinned to an exact version** (`JSCPD_VERSION` in the script, currently `5.4.0`) and run through `npx --yes jscpd@<version>`. One tool covers both languages; a stdlib JS tokenizer (regex literals, template strings) would be a bug farm of its own. The cost is that **Node is a prerequisite for an adopter that opts in**. jscpd 5 ships its own `--baseline`; this script does not use it, so that duplicates and unused names share one baseline file, one key scheme and one set of modes.
+- **The `jscpd` ignore list goes in a config file**, written beside the report in the run's temporary folder and passed with `--config`: `npx` goes through `cmd.exe`, whose command line stops at 8,191 characters, and the list grows with every vendored component. `--config` replaces `jscpd`'s own config discovery, so a repo's `.jscpd.json` or `package.json` `jscpd` section is not read; the gate's settings come from `[static_ratchet]`.
 - **ruff** is invoked as `python -m ruff` from the interpreter running the script, with `--select F401,F841` plus the repo's `ruff_rules` (default: the curated `B`/`S` set below plus `I001`), in one call. That replaces the rule *selection* only: the repo's own ruff config (excludes, `per-file-ignores`) and inline `# noqa` still apply. An adopter that has no ruff in its venv gets a **not confirmed** exit, not a pass.
 - **No JS unused-code check.** eslint would be a second Node tool plus per-repo config. JS is covered for duplication only.
 
@@ -36,11 +37,11 @@ The bar for a code: a new hit is something a reviewer fixes rather than argues w
 | `S603`, `S607` subprocess call / partial executable path (350, 148) | fires on every subprocess call; the injection risk is `shell=True`, which `S602` covers |
 | `B904` raise without `from` (369) | traceback-chaining style, not a defect |
 | `S110`, `S112` `try`-`except`-`pass`/`continue` (230, 43) | the sampled hits were deliberate best-effort cleanup |
-| `S608` SQL built from strings (151) | the sampled hits interpolate column lists or `?` placeholders with the values bound |
+| `S608` SQL built from strings (151) | the sampled hits interpolate column lists or `?` placeholders with the values bound; the [security ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/security-ratchet.md) runs a sharper rule instead |
 | `S311` non-crypto `random` (133) | games, jitter and sampling, not secrets |
 | `B905` `zip` without `strict=` (112) | style; adding `strict=True` changes behaviour |
 | `S310` `urlopen` with a variable URL (74) | fires on every urllib call |
-| `S104` binding all interfaces (54) | LAN-served apps bind `0.0.0.0` on purpose |
+| `S104` binding all interfaces (54) | LAN-served apps bind `0.0.0.0` on purpose; the [security ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/security-ratchet.md) runs it, with a marker for a deliberate bind |
 | `B023` loop variable captured by a closure (41) | every sampled closure was called inside the same iteration |
 | `B007` unused loop variable (38) | style |
 | `S105`, `S106`, `S107` hardcoded password (21, 15, 0) | fires on names containing "token" or "password": CLI flags, status constants |

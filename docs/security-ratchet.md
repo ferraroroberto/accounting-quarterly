@@ -66,7 +66,7 @@ The static ratchet leaves `S104` and `S608` out because of false hits: deliberat
 |---|---|---|---|
 | `auth-fail-open` | 306 | a function named for auth, login, verification, tokens or permissions that returns `True` from an exception handler | high |
 | `streamlit-unsafe-html` | 79 | `st.markdown`, `st.write` or `st.caption` with `unsafe_allow_html=True` on a value that is neither a literal nor `html.escape(...)` | medium |
-| `sql-built-from-values` | 89 | `execute`, `executemany`, `executescript` or `exec_driver_sql` on SQL built with an f-string, `+`, `%` or `.format` from a value; a `join(...)` of placeholders and a name such as `placeholders`, `cols` or `where` are left alone | high |
+| `sql-built-from-values` | 89 | `execute`, `executemany`, `executescript` or `exec_driver_sql` on SQL built with an f-string, `+`, `%` or `.format` from a value; a `join(...)` of placeholders, a `quote_identifier(...)` call and a name such as `placeholders` or `cols` are left alone | high |
 | `joblib-load-without-digest` | 502 | `joblib.load` in a function that never calls `hashlib` | medium |
 | `ai-safety-filter-off` | 1327 | `HarmBlockThreshold.BLOCK_NONE` or `.OFF`, a `threshold` of `"BLOCK_NONE"` or `"OFF"`, `disable_safety_checker=True` | medium |
 | `unbounded-image-decode` | 400 | `Image.MAX_IMAGE_PIXELS = None` or `0`, or the decompression-bomb warning silenced | medium |

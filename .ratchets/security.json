@@ -1,6 +1,4 @@
 {
   "version": 1,
-  "entries": [
-    {"key": "semgrep:sql-built-from-values:src/database/schema.py:aa987a8c3262", "file": "src/database/schema.py"}
-  ]
+  "entries": []
 }

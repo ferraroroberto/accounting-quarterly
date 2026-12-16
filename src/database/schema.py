@@ -50,7 +50,17 @@ _RETIRED_TRANSACTIONS_COLUMNS: tuple[str, ...] = (
 )
 
 
+# The tables whose columns may be listed: the name goes into the SQL text, and an
+# identifier cannot be bound.
+_INSPECTABLE_TABLES = frozenset(
+    {"transactions", "invoices", "quarterly_tax_entries", "tax_computation_snapshots", "fx_rates"}
+)
+
+
 def _get_table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    if table not in _INSPECTABLE_TABLES:
+        raise ValueError(f"no column listing for table {table!r}")
+    # security-exempt: the table is held to _INSPECTABLE_TABLES above; identifiers cannot be bound.
     rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
     return {r["name"] for r in rows}
 

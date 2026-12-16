@@ -115,6 +115,7 @@
 ├── tests/                         # Pytest test suite
 │   ├── conftest.py                # Shared fixtures
 │   ├── ratchets/                  # Pins the gate's vendored-ratchet stages (a new finding and a not-confirmed run both fail)
+│   ├── storage/                   # The guarded writers, the logger and the column-listing allow-list
 │   ├── tax/                       # The tax engine's tests: Modelo 303/130/349/347/390, deadlines, the P&L
 │   │   ├── test_filing_state.py     # Filing state table test, calendar and vendor-guard readers, filed period never reopened
 │   │   ├── test_tax_deadlines.py    # Deadline rules, Easter, extra holidays, calendar vs filing sheet agreement

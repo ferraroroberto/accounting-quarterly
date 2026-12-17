@@ -48,3 +48,8 @@ _Avoid_: derived project, consumer repo, consuming app
 **Owner**: The person who decides, validates and owns every repo.
 
 **Hub**: local-llm-hub: the local service every app calls for models and transcription.
+
+## Launchers
+
+**Skill source**: One folder of skills a launcher lists, with the working folder its sessions start in.\
+_Spellings_: skill sources

@@ -174,7 +174,7 @@ server = make_server("0.0.0.0", port, app)
 
 ## Adopting it (opt-in per repo)
 
-1. Run this scaffold's `scripts/tools/adopt_ratchets.py <repo> --ratchets security`, or copy by hand: `scripts/security_ratchet.py`, `scripts/security_rules.yaml` and `scripts/ratchet_baseline.py` into the repo's `scripts/`, this page to `docs/security-ratchet.md`, and the [safe remote control](#safe-remote-control) files to the same paths: `src/safe_outbound.py`, `src/webhook_replay.py`, `tests/security/_security_contract.py` and `tests/security/test_security_contract.py.template`, each with its `[vendored]` line.
+1. Run this scaffold's `scripts/tools/adopt_ratchets.py <repo> --ratchets security`, or copy by hand: `scripts/security_ratchet.py`, `scripts/security_rules.yaml` and `scripts/ratchet_baseline.py` into the repo's `scripts/`, this page to `docs/security-ratchet.md`, and the [safe remote control](#safe-remote-control) files to the same paths: `src/safe_outbound.py`, `src/webhook_replay.py`, `tests/security/_security_contract.py` and `tests/security/test_security_contract.py.template`, each with its `[vendored]` line. These paths are the same in every repo shape: every shape in [repo-layout.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/repo-layout.md#extra-roots) lists `src/` and `tests/` among its root folders, so no adopter picks a destination, declares either folder in `extra_roots` or grows its structure baseline for them.
 2. Install the tools you will list: `pip install ruff` into the repo's environment, `uv tool install semgrep` and `uv tool install pip-audit` (or `pipx`) on `PATH`, and gitleaks on `PATH`.
 3. Add the table to `.fleet.toml`:
 

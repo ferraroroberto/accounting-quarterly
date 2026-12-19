@@ -106,7 +106,8 @@ class Shape:
         return dict(COMMON_FOLDER_TYPES + self.folder_types)
 
 
-#: The `.fleet.toml` `shape` ids, mirroring the trees in docs/repo-layout.md. A required folder
+#: The `.fleet.toml` `shape` ids, mirroring the trees in docs/repo-layout.md. Every shape lists `src` and
+#: `tests`, so a vendored helper or contract check installs at one path in every repo. A required folder
 #: cannot be waived (`extra_roots` only adds), so a set is required only where every repo of the
 #: shape has it. Root files, folder types and homes enter a preset only where more than one adopter
 #: of the shape needs them; one repo's need stays a recorded exception. The docs carry the same data.
@@ -130,15 +131,15 @@ SHAPES = {
         root_files=("main.py", "launch_*.bat"), folder_types=(("common", "code"),),
     ),
     "skills-governance": Shape(
-        ("skills", "tests"), ("hooks", "scripts", "architecture"), homes=("skills/*/",),
+        ("skills", "tests"), ("src", "hooks", "scripts", "architecture"), homes=("skills/*/",),
         root_files=("install.ps1",), folder_types=(("skills", "tooling"), ("hooks", "tooling")),
     ),
-    "node": Shape(("src",), ("test", "scripts", "patches"), folder_types=(("test", "code"), ("patches", "patch"))),
+    "node": Shape(("src",), ("tests", "test", "scripts", "patches"), folder_types=(("test", "code"), ("patches", "patch"))),
     "static-site": Shape(
-        (), ("css", "js", "assets", "games", "content", "site", "scripts", "tests"),
+        (), ("src", "tests", "css", "js", "assets", "games", "content", "site", "scripts"),
         root_files=("*.html",), folder_types=(("css", "css"), ("js", "js")),
     ),
-    "agent-workspace": Shape((), ("scripts",)),
+    "agent-workspace": Shape((), ("src", "tests", "scripts")),
     # No layer pair: the service in src/ mounts its admin app, so src imports app_web by design.
     "service": Shape(
         ("src", "tests", "app_web", "tray"), ("scripts", "config", "launchers", "assets"),

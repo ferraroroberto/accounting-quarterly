@@ -409,6 +409,42 @@ rules:
           - metavariable-regex:
               metavariable: $K
               regex: (?i)^["'](\w*token|\w*password|passwd|\w*secret|api_?key|key|auth\w*|bearer|credentials?|sig|signature)["']$
+      # The query mapping held in a name bound from a query-string source earlier in the same scope.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $Q = $R.query_params
+                  ...
+              - pattern-inside: |
+                  $Q = $R.args
+                  ...
+              - pattern-inside: |
+                  $Q = parse_qs(...)
+                  ...
+              - pattern-inside: |
+                  $Q = dict(<... $R.query_params ...>)
+                  ...
+              - pattern-inside: |
+                  $Q = dict(<... parse_qsl(...) ...>)
+                  ...
+          - pattern-either:
+              - pattern: $Q.get($K, ...)
+              - pattern: $Q[$K]
+          - metavariable-regex:
+              metavariable: $K
+              regex: (?i)^["'](\w*token|\w*password|passwd|\w*secret|api_?key|key|auth\w*|bearer|credentials?|sig|signature)["']$
+      # The query mapping in a name that says it is one, such as a parameter `request.query_params` was
+      # passed in as, where the binding sits in the caller.
+      - patterns:
+          - pattern-either:
+              - pattern: $Q.get($K, ...)
+              - pattern: $Q[$K]
+          - metavariable-regex:
+              metavariable: $Q
+              regex: ^_?(query_params|query_args|query_dict|qparams|qs|query)$
+          - metavariable-regex:
+              metavariable: $K
+              regex: (?i)^["'](\w*token|\w*password|passwd|\w*secret|api_?key|key|auth\w*|bearer|credentials?|sig|signature)["']$
       # A FastAPI query parameter: declared with `Query(...)`, or any plain parameter of a socket route,
       # which FastAPI fills from the query string. Reported on the parameter, once per route.
       - patterns:

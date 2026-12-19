@@ -1,7 +1,7 @@
 # The security ratchet's own Semgrep rules: patterns no maintained scanner ships.
 # scripts/security_ratchet.py passes this file to `semgrep scan --config` beside the
-# registry packs. Each rule has a positive and a negative test file under
-# tests/ratchets/security/fixtures/ in project-scaffolding. Severity: ERROR is High
+# registry packs. Each rule has a positive and a negative sample in the tests under
+# tests/ratchets/security/ in project-scaffolding. Severity: ERROR is High
 # (always fails when new), WARNING is Medium, INFO is Low. Reference:
 # docs/security-ratchet.md. Vendor-verbatim (manifest key `security_rules`).
 rules:
@@ -129,3 +129,337 @@ rules:
       - pattern: $IMG.MAX_IMAGE_PIXELS = 0
       - pattern: warnings.simplefilter("ignore", $IMG.DecompressionBombWarning)
       - pattern: warnings.filterwarnings("ignore", category=$IMG.DecompressionBombWarning)
+
+  # ---- Web app rules. A route rule reads a FastAPI/Starlette-style decorator (`@router.post(...)`). A rule
+  # that looks for a guard (a step-up, `require_local`, an origin check) accepts it by name, so it reads the
+  # same in every app; a guard under another name is a hit to exempt with its reason.
+
+  - id: fail-closed-auth-on-wide-bind
+    languages: [python]
+    severity: WARNING
+    message: >-
+      An empty credential lets every request in. On an app that binds beyond loopback, a fresh install is
+      open to the whole network. Admit only this PC while the credential is empty, or mint one at startup.
+    metadata: {cwe: "CWE-306"}
+    patterns:
+      - pattern-either:
+          - pattern: |
+              if not $CRED:
+                ...
+                return True
+          - pattern: |
+              if not $CRED:
+                ...
+                return await $NEXT(...)
+          - pattern: |
+              if $CRED == "":
+                ...
+                return True
+          - pattern: |
+              if $CRED == "":
+                ...
+                return await $NEXT(...)
+      - metavariable-regex:
+          metavariable: $CRED
+          regex: (?i).*(token|password|passwd|secret|api_key|apikey)$
+      # A nested condition (only this PC, only a safe method) is a narrower admit, not an open one.
+      - pattern-not: |
+          if not $CRED:
+            ...
+            if $COND:
+              ...
+            ...
+      - pattern-not: |
+          if $CRED == "":
+            ...
+            if $COND:
+              ...
+            ...
+
+  - id: path-route-local-only
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A route opens, lists or creates a file or folder named by the request. Any caller the app admits can
+      then probe or write the PC's disk, or make it fetch a network share. Call `require_local` first, so
+      only this PC can name a path.
+    metadata: {cwe: "CWE-73"}
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              @$R.$M(...)
+              def $H(..., $B, ...):
+                ...
+          - pattern-inside: |
+              @$R.$M(...)
+              async def $H(..., $B, ...):
+                ...
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(get|post|put|patch|delete|api_route)$
+      - pattern: $SINK(<... $B ...>, ...)
+      - metavariable-regex:
+          metavariable: $SINK
+          regex: ^(Path|pathlib\.Path|open|io\.open|os\.startfile|os\.listdir|os\.scandir|shutil\.\w+)$
+      # `require_local` in the decorator's dependencies or earlier in the handler.
+      - pattern-not-regex: (?s)\brequire_local\b[^@]*
+
+  - id: public-listener-headers
+    languages: [python]
+    severity: WARNING
+    message: >-
+      This header layer sets a frame policy but not the rest of the set. Send `X-Content-Type-Options:
+      nosniff` and a `Referrer-Policy` from the same layer, so every listener answers with all three.
+    metadata: {cwe: "CWE-693"}
+    patterns:
+      - pattern-either:
+          - pattern: |
+              "=~/(?i)^x-frame-options$|frame-ancestors/"
+          - pattern: |
+              b"=~/(?i)^x-frame-options$|frame-ancestors/"
+      # The file that names the frame policy names the other two headers as well.
+      - pattern-not-regex: (?si)\A(?=.*x-content-type-options)(?=.*referrer-policy).*\z
+
+  - id: html-sink-escaped
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A value is put into HTML (`innerHTML`, `outerHTML`, `insertAdjacentHTML`) without escaping, so text
+      that reaches it can inject script. Wrap it in `esc(...)`, or set `textContent` instead.
+    metadata: {cwe: "CWE-79"}
+    patterns:
+      - pattern-either:
+          - pattern: $EL.innerHTML = `...${$X}...`
+          - pattern: $EL.outerHTML = `...${$X}...`
+          - pattern: $EL.innerHTML += `...${$X}...`
+          - pattern: $EL.insertAdjacentHTML($P, `...${$X}...`)
+          - pattern: $EL.innerHTML = $A + $X
+          - pattern: $EL.innerHTML = $X + $A
+      # A value read straight from a variable or a property: a call (`esc(...)`, `icon(...)`, a builder), a
+      # ternary of literals or a `.map(...).join(...)` is code that made its own markup, and is left alone.
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^[A-Za-z_$][\w$]*(\??\.[A-Za-z_$][\w$]*|\[[\w$.'"]*\])*$
+
+  - id: bearer-tier-exec-route
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A write route stores something that later runs: a command, a script, a scan root or an agent
+      permission mode. A bearer token alone then reaches code execution. Require a step-up (a passkey, or
+      `require_local`) on this route.
+    metadata: {cwe: "CWE-288"}
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              @$R.$M(...)
+              def $H(..., $B, ...):
+                ...
+          - pattern-inside: |
+              @$R.$M(...)
+              async def $H(..., $B, ...):
+                ...
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(post|put|patch)$
+      - pattern-either:
+          - pattern: $B.$F
+          - pattern: $B[$F]
+          - pattern: $B.get($F, ...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^["']?(script_body|script_path|script|command|cmd|argv|executable|shell|\w*permission_mode|\w*skip_permissions|\w*scan_root|\w*_roots)["']?$
+      - pattern-not-regex: (?si)\b(\w*(passkey|step_?up|reauth)\w*|require_local)\b[^@]*
+
+  - id: credential-mgmt-step-up
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A route changes a password or mints a token on the caller's bearer alone, so a stolen token can lock
+      the owner out and keep access after the leak is found. Check the current password or a passkey first.
+    metadata: {cwe: "CWE-620"}
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @$R.$M($PATH, ...)
+              def $H(...):
+                ...
+          - pattern: |
+              @$R.$M($PATH, ...)
+              async def $H(...):
+                ...
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(post|put|patch|delete)$
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: (?i)^["'].*(password|passwd|/tokens?\b|delegate|api[-_]?keys?|credentials?).*["']$
+      # A step-up named in the decorator or the handler: the decorated function up to the next top-level line.
+      - pattern-not-regex: (?si)@[\w.]+\((?=(?:(?!\n(?!(?:async[ \t]+)?def[ \t])\S)[\s\S])*?\b(\w*(passkey|step_?up|reauth)\w*|current_password|old_password|verify_password|require_local)\b)(?:(?!\n(?!(?:async[ \t]+)?def[ \t])\S)[\s\S])*
+
+  - id: hmac-empty-key
+    languages: [python]
+    severity: WARNING
+    message: >-
+      An HMAC is computed with a key that is never checked for being empty. Under an empty key anyone can
+      compute a valid signature. Refuse an empty key (`if not key: return False`) before signing or checking.
+    metadata: {cwe: "CWE-347"}
+    patterns:
+      - pattern-either:
+          - pattern: hmac.new($K, ...)
+          - pattern: hmac.digest($K, ...)
+      - pattern-not: hmac.new("...", ...)
+      - pattern-not: hmac.digest("...", ...)
+      - pattern-not-inside: |
+          if not $K: ...
+          ...
+      - pattern-not-inside: |
+          if not $S: ...
+          ...
+          hmac.$F($S.encode(...), ...)
+      - pattern-not-inside: |
+          if $K: ...
+
+  - id: ws-route-gate
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A WebSocket route accepts the connection before any gate runs. HTTP middleware never sees a
+      WebSocket handshake, so each socket route checks the caller itself: call the app's gate before `accept()`.
+    metadata: {cwe: "CWE-306"}
+    patterns:
+      - pattern-inside: |
+          @$R.websocket(...)
+          async def $H(...):
+            ...
+      - pattern: await $WS.accept(...)
+      # A call whose name says gate, auth, credential, verify or require: earlier in the same function, or
+      # right after `accept()` (so the browser gets the close reason) and before the first send or receive.
+      - pattern-not-regex: (?si)(?<!def )\b\w*(gate|auth|credential|verify|authori[sz]e|require)\w*\s*\((?:(?!\n[ \t]*(?:@|(?:async[ \t]+)?def[ \t]|class[ \t]))[\s\S])*
+      - pattern-not-regex: (?si)await\s+[\w.]+\.accept\([^)]*\)(?:(?!\.(?:send|receive|iter)\w*\(|\n[ \t]*(?:@|(?:async[ \t]+)?def[ \t]|class[ \t]))[\s\S])*?(?<!def )\b\w*(gate|auth|credential|verify|authori[sz]e|require)\w*\s*\(
+
+  - id: loopback-csrf
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A request from this PC's address is let in with no origin check. A page from another site open in this
+      PC's browser can then send writes, and open WebSockets, as this PC. Refuse unsafe methods and socket
+      handshakes whose `Origin` or `Sec-Fetch-Site` names another site before admitting by address.
+    metadata: {cwe: "CWE-352"}
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              if $COND:
+                ...
+          - pattern-inside: |
+              if $COND:
+                ...
+              else:
+                ...
+      - metavariable-regex:
+          metavariable: $COND
+          regex: (?i)^(?!not\b).*(loopback|is_local|pc_itself|is_pc|127\.0\.0\.1|client\.host|localhost).*
+      - pattern-either:
+          - pattern: return True
+          - patterns:
+              - pattern-either:
+                  - pattern: return await $NEXT(...)
+                  - pattern: return $NEXT(...)
+              - metavariable-regex:
+                  metavariable: $NEXT
+                  regex: (?i)^(call_next|(self\.)?_?app)$
+      # An address test (`is_loopback`, `is_local`) is a building block: the gate that admits on it is checked.
+      - pattern-not-regex: (?s)def[ \t]+_?is_\w*\((?:(?!\n[ \t]*(?:@|(?:async[ \t]+)?def[ \t]|class[ \t]))[\s\S])*
+      # An origin check earlier in the same function, or in the admitting branch itself.
+      - pattern-not-regex: (?si)(origin|sec-fetch-site|cross_site|cross-site|another_site|same_site)(?:(?!\n[ \t]*(?:@|(?:async[ \t]+)?def[ \t]|class[ \t]))[\s\S])*
+
+  - id: security-headers
+    languages: [python]
+    severity: WARNING
+    message: >-
+      This module builds a web app and adds no security-header layer, so its pages can be framed by another
+      site and sniffed. Add one that sets `X-Frame-Options` (or CSP `frame-ancestors`), `X-Content-Type-Options:
+      nosniff` and a `Referrer-Policy`.
+    metadata: {cwe: "CWE-1021"}
+    patterns:
+      - pattern-either:
+          - pattern: $APP = FastAPI(...)
+          - pattern: $APP = Starlette(...)
+      # A header layer named after the app is built: an X-Frame-Options or frame-ancestors header, or a
+      # middleware or wrapper whose name says security headers.
+      - pattern-not-regex: (?si)\w+\s*=\s*(FastAPI|Starlette)\(.*(x-frame-options|frame-ancestors|security_?headers)
+
+  - id: credential-from-url-query
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A credential is read from the URL's query string. A URL lands in logs, browser history, proxy records
+      and Referer headers, so the credential leaks and stays reusable. Send it in a header or a cookie; a
+      WebSocket presents a short-lived single-use ticket instead.
+    metadata: {cwe: "CWE-598"}
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $R.query_params.get($K, ...)
+              - pattern: $R.query_params[$K]
+              - pattern: $R.args.get($K, ...)
+              - pattern: $R.args[$K]
+              - pattern: parse_qs(...)[$K]
+              - pattern: parse_qs(...).get($K, ...)
+          - metavariable-regex:
+              metavariable: $K
+              regex: (?i)^["'](\w*token|\w*password|passwd|\w*secret|api_?key|key|auth\w*|bearer|credentials?|sig|signature)["']$
+      # A FastAPI query parameter: declared with `Query(...)`, or any plain parameter of a socket route,
+      # which FastAPI fills from the query string. Reported on the parameter, once per route.
+      - patterns:
+          - pattern-either:
+              - pattern: |
+                  @$R.$M(...)
+                  def $H(..., $P: $T = Query(...), ...):
+                    ...
+              - pattern: |
+                  @$R.$M(...)
+                  async def $H(..., $P: $T = Query(...), ...):
+                    ...
+              - pattern: |
+                  @$R.websocket(...)
+                  async def $H(..., $P: $T, ...):
+                    ...
+              - pattern: |
+                  @$R.websocket(...)
+                  async def $H(..., $P: $T = $D, ...):
+                    ...
+          - focus-metavariable: $P
+          - metavariable-regex:
+              metavariable: $P
+              regex: (?i)^(\w*token|\w*password|passwd|\w*secret|api_?key|key|auth\w*|bearer|credentials?)$
+
+  - id: outbound-http-without-safe-helper
+    languages: [python]
+    severity: WARNING
+    message: >-
+      An HTTP call fetches a URL that is not a constant, so a caller or a stored setting can point it at
+      this PC, the LAN or a cloud metadata address, directly or through a redirect. Fetch it through the
+      vendored `safe_outbound.fetch`, which checks every hop and pins the checked address.
+    metadata: {cwe: "CWE-918"}
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: requests.$M($URL, ...)
+                  - pattern: httpx.$M($URL, ...)
+              - metavariable-regex:
+                  metavariable: $M
+                  regex: ^(get|post|put|patch|delete|head|options)$
+          - pattern: requests.request($METHOD, $URL, ...)
+          - pattern: httpx.request($METHOD, $URL, ...)
+          - pattern: httpx.stream($METHOD, $URL, ...)
+          - pattern: urllib.request.urlopen($URL, ...)
+          - pattern: urlopen($URL, ...)
+      # A string literal or an UPPER_CASE module constant is a fixed destination.
+      - metavariable-pattern:
+          metavariable: $URL
+          patterns:
+            - pattern-not: |
+                "..."
+            - pattern-not-regex: ^[A-Z][A-Z0-9_]*$

@@ -42,4 +42,8 @@
 /scripts/structure_layout.py
 /scripts/structure_ratchet.py
 /src/pooled_http.py
+/src/safe_outbound.py
+/src/webhook_replay.py
+/tests/security/_security_contract.py
+/tests/security/test_security_contract.py.template
 # END vendored-copies

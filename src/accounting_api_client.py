@@ -68,6 +68,8 @@ class AccountingAPIClient:
     def _request(self, method: str, path: str, *, headers: Optional[dict[str, str]] = None, **kwargs) -> Any:
         url = f"{self.cfg.base_url}{path}"
         try:
+            # security-exempt: the host is the owner's ACCOUNTING_BASE_URL from .env and every path is a
+            # literal in this module; no request, mail or page data ever names the destination.
             resp = pooled_request(
                 method,
                 url,

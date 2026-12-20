@@ -492,6 +492,73 @@ rules:
           - pattern: httpx.stream($METHOD, $URL, ...)
           - pattern: urllib.request.urlopen($URL, ...)
           - pattern: urlopen($URL, ...)
+          # The vendored pooled_http wrapper sends whatever URL its caller names.
+          - pattern: pooled_request($METHOD, $URL, ...)
+          - pattern: pooled_http.pooled_request($METHOD, $URL, ...)
+          # A session or client object follows redirects like the module functions, or hands each hop back
+          # to a loop that does: one made in the same scope or a `with` block, or a parameter typed as one.
+          - patterns:
+              - pattern-either:
+                  - patterns:
+                      - pattern: $S.$M($URL, ...)
+                      - metavariable-regex:
+                          metavariable: $M
+                          regex: ^(get|post|put|patch|delete|head|options)$
+                  - patterns:
+                      - pattern: $S.$M($METHOD, $URL, ...)
+                      - metavariable-regex:
+                          metavariable: $M
+                          regex: ^(request|stream)$
+              - pattern-either:
+                  - pattern-inside: |
+                      $S = requests.Session(...)
+                      ...
+                  - pattern-inside: |
+                      $S = requests.session(...)
+                      ...
+                  - pattern-inside: |
+                      $S = httpx.Client(...)
+                      ...
+                  - pattern-inside: |
+                      $S = httpx.AsyncClient(...)
+                      ...
+                  - pattern-inside: |
+                      with requests.Session(...) as $S:
+                        ...
+                  - pattern-inside: |
+                      with httpx.Client(...) as $S:
+                        ...
+                  - pattern-inside: |
+                      async with httpx.AsyncClient(...) as $S:
+                        ...
+                  - pattern-inside: |
+                      def $F(..., $S: requests.Session, ...):
+                        ...
+                  - pattern-inside: |
+                      def $F(..., $S: requests.Session = $D, ...):
+                        ...
+                  - pattern-inside: |
+                      def $F(..., $S: httpx.Client, ...):
+                        ...
+                  - pattern-inside: |
+                      async def $F(..., $S: httpx.AsyncClient, ...):
+                        ...
+          # A receiver whose name says it is an HTTP session, such as `self._session` built in `__init__`.
+          - patterns:
+              - pattern-either:
+                  - patterns:
+                      - pattern: $S.$M($URL, ...)
+                      - metavariable-regex:
+                          metavariable: $M
+                          regex: ^(get|post|put|patch|delete|head|options)$
+                  - patterns:
+                      - pattern: $S.$M($METHOD, $URL, ...)
+                      - metavariable-regex:
+                          metavariable: $M
+                          regex: ^(request|stream)$
+              - metavariable-regex:
+                  metavariable: $S
+                  regex: (?i)^(.*\.)?_?(\w+_)?(session|http_?client)$
       # A string literal or an UPPER_CASE module constant is a fixed destination.
       - metavariable-pattern:
           metavariable: $URL

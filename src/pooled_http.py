@@ -42,6 +42,8 @@ def build_session(pool_size: int = _DEFAULT_POOL_SIZE) -> requests.Session:
     """
     session = requests.Session()
     adapter = HTTPAdapter(pool_connections=pool_size, pool_maxsize=pool_size)
+    # security-exempt: this only pools connections; the caller's URL picks the scheme, and the
+    # plain-HTTP peers are local services and LAN devices with no TLS.
     session.mount("http://", adapter)
     session.mount("https://", adapter)
     return session
@@ -78,10 +80,12 @@ def pooled_request(
     unreachable, and a second attempt only doubles the wait.
     """
     try:
+        # security-exempt: the transport for pooled_request, whose callers the rule reads instead
         return session.request(method, url, timeout=timeout, **kwargs)
     except requests.exceptions.ConnectTimeout:
         raise
     except requests.exceptions.ConnectionError:
         if method.upper() not in _IDEMPOTENT_METHODS:
             raise
+        # security-exempt: the transport for pooled_request, whose callers the rule reads instead
         return session.request(method, url, timeout=timeout, **kwargs)

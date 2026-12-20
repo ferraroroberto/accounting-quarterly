@@ -116,7 +116,12 @@ The bypass exception covers the flag. Who may change the owner's setting is a se
 
 **What is not automatic.** Adoption copies the rules, the helpers and the contract tests. It does not change the adopter's own code: routing its fetches through `safe_outbound`, moving credentials out of URLs, minting and redeeming socket tickets, and wiring a `ReplayGuard` into each webhook route are fixes the adopter makes. The new rules list each spot when they first run, and each is fixed (or carries a reviewed `security-exempt:` reason) before the rule is relied on. They are never added to the baseline: a baseline here holds debt that is reviewed and burned down, not vulnerable code waved through.
 
-**Contract tests.** A rule sees the shape, not the behaviour: whether a redirect is refused, a replay refused, a ticket refused the second time. `tests/security/_security_contract.py` holds the three checks (`assert_redirect_to_metadata_refused`, `assert_replayed_delivery_refused`, `assert_ticket_single_use`); `tests/security/test_security_contract.py.template` calls them. Rename it to `test_security_contract.py`, fill each `FILL:` line with the app's own code path, and delete a test only for a control the app does not have, saying so in its place. The redirect check refuses a refusal error as broad as `OSError` or `Exception`, so a timeout cannot pass as a refusal.
+**Contract tests.** A rule sees the shape, not the behaviour: whether a redirect is refused, a replay refused, a ticket refused the second time. `tests/security/_security_contract.py` holds the three checks (`assert_redirect_to_metadata_refused`, `assert_replayed_delivery_refused`, `assert_ticket_single_use`); `tests/security/test_security_contract.py.template` calls them. Rename it to `test_security_contract.py`, fill each `FILL:` line with the app's own code path, and delete a test only for a control the app does not have, leaving in its place `security-contract-exempt: <control>: <reason>`, where the control is `redirect`, `replay` or `ticket` (for example `# security-contract-exempt: replay: the app serves no webhook route`, or a pointer to the test file that proves it elsewhere). The redirect check refuses a refusal error as broad as `OSError` or `Exception`, so a timeout cannot pass as a refusal.
+
+**The ratchet checks the fill.** On every check run the stage reads `tests/security/test_security_contract.py` and reports it as not filled when it is missing (only the template is there), when a `# FILL:` comment or a `"FILL: ..."` placeholder is left, or when a control neither calls its check (`assert_redirect_to_metadata_refused(`, `assert_replayed_delivery_refused(`, `assert_ticket_single_use(`) nor carries the marker with a reason. A marker with no reason, or naming another control, exempts nothing. Prose in the docstring does not count: the marker is what a reviewer and the stage both read. It sees that each control is called or exempted, not that the call drives the app's own code: that is the review's job, and the test's own run proves the behaviour.
+
+- **`require_contract = false`** (the default): an unfilled contract is printed under `contract test NOT FILLED (reported, not blocking ...)`, each gap on its own line, and the stage still passes. This is where every adopter starts, so turning the check on changes no gate.
+- **`require_contract = true`**: the same report is `BLOCKING` and the stage exits 1. Set it in the same change that fills the contract, so a later change cannot empty it again. The scaffold sets it.
 
 ## What blocks
 
@@ -157,7 +162,7 @@ server = make_server("0.0.0.0", port, app)
 | Code | Meaning | Gate |
 |---|---|---|
 | `0` | Pass, or the stage is not enabled | passes |
-| `1` | A blocking new finding, the baseline file is missing, or `--update-baseline` refused new findings | fails |
+| `1` | A blocking new finding, an unfilled contract test under `require_contract = true`, the baseline file is missing, or `--update-baseline` refused new findings | fails |
 | `2` | A configuration, baseline or argument error | fails |
 | `3` | Not confirmed: a listed tool was not run, or a new finding could not be judged | fails |
 
@@ -188,10 +193,12 @@ server = make_server("0.0.0.0", port, app)
    # severity      = { S104 = "high" }
    # exclude       = ["legacy/**"]
    # base_ref      = "origin/main"           # the default
+   # require_contract = true                 # once the contract test is filled: an unfilled one fails
    ```
 
 4. Run `python scripts/security_ratchet.py --init`, review `.ratchets/security.json`, commit it with the scripts and the table, and wire the script into the gate (`scripts/run_ratchets.py` runs it with the other stages).
-5. Fix what `credential-from-url-query` and `outbound-http-without-safe-helper` report rather than baselining it, and fill the contract test template: neither is automatic (see [safe remote control](#safe-remote-control)).
+5. Fix what `credential-from-url-query` and `outbound-http-without-safe-helper` report rather than baselining it: it is not automatic (see [safe remote control](#safe-remote-control)).
+6. Fill the contract test: rename `tests/security/test_security_contract.py.template` to `test_security_contract.py`, fill each `FILL:` line, mark each control the app does not have `security-contract-exempt: <control>: <reason>`, and set `require_contract = true` in the same change. Until then every check run lists the contract as not filled, without failing.
 
 Every `dest` in the repo's `[vendored]` table is excluded, so vendored code is checked once, where it is owned.
 
@@ -204,4 +211,4 @@ Two scanners do not belong in a per-change gate and run beside it:
 
 ## Tests
 
-`tests/ratchets/security/test_security_ratchet.py` in project-scaffolding: every custom rule against its positive and negative sample (run through Semgrep; the web app rules' samples are in `_web_rule_samples.py` beside it), each scanner's report parsed into the one keyed list, a key that survives a line move, a secret keyed and reported by location only, the exempt marker, the blocking rule end to end on a throwaway git repo (a baselined finding in an untouched file passes, a new finding in a touched file fails, a new Medium in an untouched file is listed, a new High fails), an unknown touched set and a missing tool as exit 3, and the configuration errors. `tests/security/` holds the helpers' tests (`safe_outbound` against a fake resolver and a loopback server, `webhook_replay` on a fake clock) and proves each contract check passes a safe implementation and fails an unsafe one.
+`tests/ratchets/security/test_security_ratchet.py` in project-scaffolding: every custom rule against its positive and negative sample (run through Semgrep; the web app rules' samples are in `_web_rule_samples.py` beside it), each scanner's report parsed into the one keyed list, a key that survives a line move, a secret keyed and reported by location only, the exempt marker, the blocking rule end to end on a throwaway git repo (a baselined finding in an untouched file passes, a new finding in a touched file fails, a new Medium in an untouched file is listed, a new High fails), an unknown touched set and a missing tool as exit 3, the configuration errors, and the contract check (a template alone, a `FILL:` line, a missing control, a marker with no reason: reported and passing by default, exit 1 under `require_contract`; a filled or fully exempted contract passes). `tests/security/` holds the helpers' tests (`safe_outbound` against a fake resolver and a loopback server, `webhook_replay` on a fake clock) and proves each contract check passes a safe implementation and fails an unsafe one.

@@ -41,11 +41,18 @@ Opt-in, per repo, in `.fleet.toml`:
     severity        = { S104 = "high" }          # per-rule override: high, medium or low
     exclude         = ["legacy/**"]              # added to the built-in set
     base_ref        = "origin/main"              # default
+    require_contract = false                     # true: an unfilled contract test fails the stage
+
+Contract test: `tests/security/test_security_contract.py` must exist, hold no `FILL:` line, and for
+each control (`redirect`, `replay`, `ticket`) call its check or carry
+`security-contract-exempt: <control>: <reason>`. Until `require_contract = true` an unfilled
+contract is reported and passes; from then on it fails.
 
 Exit codes (a state is never folded into a pass):
 
   0  pass, or the stage is not enabled
-  1  a blocking new finding, or the baseline file is missing / a mode was refused
+  1  a blocking new finding, an unfilled contract test under `require_contract`, or the
+     baseline file is missing / a mode was refused
   2  bad configuration, baseline or arguments
   3  NOT CONFIRMED: a listed tool is not installed or did not answer (`not run`),
      or a new finding could not be judged because git could not name the touched files
@@ -120,6 +127,15 @@ BUILTIN_EXCLUDES = ("**/node_modules/**", "**/.venv/**", "**/venv/**", "**/.git/
 #: Code findings in tests are the test's own fixture input; secrets in tests still count.
 CODE_TEST_GLOBS = ("**/tests/**", "**/test_*.py", "**/*_test.py", "**/conftest.py")
 EXEMPT_MARK = "security-exempt:"
+CONTRACT_FILE = "tests/security/test_security_contract.py"
+CONTRACT_TEMPLATE = CONTRACT_FILE + ".template"
+#: Each remote-control control and the check in tests/security/_security_contract.py that proves it.
+CONTRACT_CHECKS = {
+    "redirect": "assert_redirect_to_metadata_refused",
+    "replay": "assert_replayed_delivery_refused",
+    "ticket": "assert_ticket_single_use",
+}
+CONTRACT_EXEMPT_MARK = "security-contract-exempt:"
 #: A file bigger than this is not copied for the secret scan (generated data, not code).
 SECRET_SCAN_MAX_BYTES = 2_000_000
 TOOL_TIMEOUT_S = 900
@@ -129,7 +145,11 @@ EXIT_PASS, EXIT_NEW, EXIT_CONFIG, EXIT_NOT_CONFIRMED = 0, 1, 2, 3
 # Vendor-verbatim module: derives the flag locally (the shared `src/no_window.py`
 # would not resolve in a consumer tree), the documented exception.
 _NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-_KEYS = {"enabled", "baseline", "tools", "semgrep_configs", "ruff_rules", "requirements", "severity", "exclude", "base_ref"}
+_KEYS = {"enabled", "baseline", "tools", "semgrep_configs", "ruff_rules", "requirements", "severity", "exclude", "base_ref",
+         "require_contract"}
+#: A template line left unfilled: a `# FILL:` comment or a `"FILL: ..."` placeholder string.
+_FILL_LINE = re.compile(r"#\s*FILL:|[\"']FILL:")
+_CONTRACT_EXEMPT = re.compile(r"security-contract-exempt:\s*([a-z]+)\s*:\s*(\S.*)?")
 _RULE_CODE = re.compile(r"S[0-9]{3}\Z")
 
 
@@ -151,6 +171,7 @@ class Config:
     severity: dict[str, str] = field(default_factory=dict)
     exclude: tuple[str, ...] = ()
     base_ref: str = "origin/main"
+    require_contract: bool = False
 
 
 @dataclass(frozen=True)
@@ -205,8 +226,12 @@ def parse_config(toml_text: str, has_package_json: bool = False) -> Config | Non
     base_ref = table.get("base_ref", "origin/main")
     if not isinstance(base_ref, str) or not base_ref:
         raise ConfigError("[security_ratchet] base_ref must be a non-empty string")
+    require_contract = table.get("require_contract", False)
+    if not isinstance(require_contract, bool):
+        raise ConfigError("[security_ratchet] require_contract must be true or false")
     return Config(baseline, tools, _str_list(table, "semgrep_configs", DEFAULT_SEMGREP_CONFIGS), rules,
-                  _str_list(table, "requirements", ()) if "requirements" in table else None, dict(severity), _str_list(table, "exclude", ()), base_ref)
+                  _str_list(table, "requirements", ()) if "requirements" in table else None, dict(severity), _str_list(table, "exclude", ()), base_ref,
+                  require_contract)
 
 
 def vendored_globs(toml_text: str) -> tuple[str, ...]:
@@ -234,6 +259,54 @@ def load_config(root: Path) -> Config | None:
         return cfg if cfg is None else replace(cfg, exclude=cfg.exclude + vendored_globs(text))
     except tomllib.TOMLDecodeError as exc:
         raise ConfigError(f"{path} is not valid TOML: {exc}") from exc
+
+
+# ---------------------------------------------------------------- contract
+
+def contract_gaps(root: Path) -> list[str]:
+    """What keeps the contract test from proving this app's controls; empty when it is filled."""
+    path = root / CONTRACT_FILE
+    if not path.is_file():
+        source = CONTRACT_TEMPLATE if (root / CONTRACT_TEMPLATE).is_file() else f"{CONTRACT_TEMPLATE} (vendor it first)"
+        return [f"{CONTRACT_FILE} is missing: rename {source} to it and fill it"]
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        return [f"{CONTRACT_FILE} cannot be read: {exc}"]
+    gaps = [f"{CONTRACT_FILE}:{n} still holds a FILL: line" for n, line in enumerate(lines, 1) if _FILL_LINE.search(line)]
+    exempt: set[str] = set()
+    for n, line in enumerate(lines, 1):
+        match = _CONTRACT_EXEMPT.search(line)
+        if not match:
+            continue
+        control, reason = match.group(1), match.group(2)
+        if control not in CONTRACT_CHECKS:
+            gaps.append(f"{CONTRACT_FILE}:{n} exempts an unknown control {control!r} (one of {', '.join(CONTRACT_CHECKS)})")
+        elif not reason:
+            gaps.append(f"{CONTRACT_FILE}:{n} exempts {control} with no reason")
+        else:
+            exempt.add(control)
+    text = "\n".join(lines)
+    for control, check in CONTRACT_CHECKS.items():
+        if control not in exempt and not re.search(rf"\b{check}\(", text):
+            gaps.append(f"{CONTRACT_FILE} neither calls {check} nor carries `{CONTRACT_EXEMPT_MARK} {control}: <reason>`")
+    return gaps
+
+
+def report_contract(root: Path, cfg: Config) -> bool:
+    """Print the contract test's state; True when it blocks (unfilled under `require_contract`)."""
+    gaps = contract_gaps(root)
+    if not gaps:
+        print(f"security ratchet: contract test filled ({CONTRACT_FILE})")
+        return False
+    label = "BLOCKING" if cfg.require_contract else "reported, not blocking until require_contract = true"
+    print(f"security ratchet: contract test NOT FILLED ({label}):")
+    for gap in gaps:
+        print(f"  {gap}")
+    print(f"  Fill each FILL: line with this app's own code path, and mark a control the app does not have "
+          f"`{CONTRACT_EXEMPT_MARK} <{'|'.join(CONTRACT_CHECKS)}>: <reason>` "
+          "(docs/security-ratchet.md, \"Safe remote control\").")
+    return cfg.require_contract
 
 
 # ------------------------------------------------------------------- globs
@@ -783,6 +856,7 @@ def run(root: Path, *, init: bool, update: bool, allow_additions: bool) -> int:
 
     touched = touched_files(root, cfg.base_ref) if new else set()
     blocking, listed, unjudged = classify(new, touched)
+    contract_blocks = report_contract(root, cfg)
     if listed:
         _print("new finding(s) in untouched files (a scanner or advisory update): listed, not blocking", listed)
         print("  baseline them with `--update-baseline --allow-additions`, or fix them")
@@ -790,6 +864,7 @@ def run(root: Path, *, init: bool, update: bool, allow_additions: bool) -> int:
         _print("BLOCKING new finding(s): High, or in a file this change touches", blocking)
         print("  Fix it, mark a reviewed false hit `security-exempt: <reason>`, or (reviewed) re-baseline with "
               "`--update-baseline --allow-additions` (docs/security-ratchet.md).")
+    if blocking or contract_blocks:
         return EXIT_NEW
     if unjudged:
         _print(f"new finding(s) NOT JUDGED: git could not name the files touched since {cfg.base_ref}", unjudged)

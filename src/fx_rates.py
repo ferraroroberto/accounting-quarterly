@@ -81,6 +81,8 @@ def _get_with_fallback(path: str, *, params: dict[str, str], timeout_s: int = FR
     for base in FRANKFURTER_BASES:
         url = f"{base}/{path.lstrip('/')}"
         try:
+            # security-exempt: the host is one of the pinned FRANKFURTER_BASES literals; only the path
+            # and query (dates, currency codes built here) vary, never the destination.
             resp = pooled_request("GET", url, params=params, timeout=timeout_s)
             resp.raise_for_status()
             return resp

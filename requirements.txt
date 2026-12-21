@@ -12,3 +12,6 @@ ruff>=0.15.0
 anthropic>=0.40.0
 pyyaml>=6.0
 pdfplumber>=0.11.0
+
+# The gate's ratchets (stdlib only, Python 3.11+); an update edits the version in this one line.
+fleet-ratchets @ https://github.com/ferraroroberto/project-scaffolding/releases/download/ratchets-v1.0.0/fleet_ratchets-1.0.0-py3-none-any.whl

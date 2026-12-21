@@ -3,7 +3,7 @@
 This is a local Streamlit dashboard. It serves no HTTP route of its own beyond Streamlit's, so a
 control is exempt below only where the code has no such surface; the markers are what the security
 ratchet reads. A change that adds such a surface replaces the matching marker with the real check
-from `tests/security/_security_contract.py` (`assert_redirect_to_metadata_refused`,
+from `fleet_ratchets.security_contract` (`assert_redirect_to_metadata_refused`,
 `assert_replayed_delivery_refused`, `assert_ticket_single_use`). Contract: docs/security-ratchet.md.
 """
 

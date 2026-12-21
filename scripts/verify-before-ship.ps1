@@ -138,38 +138,38 @@ $env:PYTHONIOENCODING = "utf-8"
 Invoke-Stage "byte-compile"  { & $py -m compileall -q app src scripts tests }
 # Not path-routed: duplication needs the whole tree. Exit 3 (npx or ruff unusable)
 # fails here the same way.
-Invoke-Stage "static ratchet" { & $py "scripts/static_ratchet.py" }
+Invoke-Stage "static ratchet" { & $py -m fleet_ratchets.static_ratchet }
 # Not path-routed: a count per file needs the whole tree. Exit 3 fails here the same way.
-Invoke-Stage "comment ratchet" { & $py "scripts/comment_ratchet.py" }
+Invoke-Stage "comment ratchet" { & $py -m fleet_ratchets.comment_ratchet }
 # Not path-routed: a rule added to `rules` must see the whole tree. Exit 3 fails here too.
-Invoke-Stage "conventions ratchet" { & $py "scripts/conventions_ratchet.py" }
-Invoke-Stage "runtime write ratchet" { & $py "scripts/runtime_write_ratchet.py" }
+Invoke-Stage "conventions ratchet" { & $py -m fleet_ratchets.conventions_ratchet }
+Invoke-Stage "runtime write ratchet" { & $py -m fleet_ratchets.runtime_write_ratchet }
 # Not path-routed: any README or docs change can add a history marker. Exit 3 fails here too.
-Invoke-Stage "docs ratchet"  { & $py "scripts/docs_ratchet.py" }
+Invoke-Stage "docs ratchet"  { & $py -m fleet_ratchets.docs_ratchet }
 # Invoke-Stage fails on any non-zero exit, so the script's exit 3 (git unusable, an
 # unparseable file, an unknown shape: nothing was checked) is a failure, not a pass.
-Invoke-Stage "structure ratchet" { & $py "scripts/structure_ratchet.py" }
+Invoke-Stage "structure ratchet" { & $py -m fleet_ratchets.structure_ratchet }
 # Not path-routed: the reader of one file depends on another (AGENTS.md), and a skill's
 # reference docs live outside its folder. Exit 3 fails here the same way.
-Invoke-Stage "instruction ratchet" { & $py "scripts/instruction_ratchet.py" }
+Invoke-Stage "instruction ratchet" { & $py -m fleet_ratchets.instruction_ratchet }
 # Not path-routed: a code change can strand a doc reference without touching the doc.
-Invoke-Stage "doc-refs ratchet" { & $py "scripts/doc_refs_ratchet.py" }
+Invoke-Stage "doc-refs ratchet" { & $py -m fleet_ratchets.doc_refs_ratchet }
 # Not path-routed: deleting the last caller in one file strands a definition in another.
-Invoke-Stage "dead-code ratchet" { & $py "scripts/dead_code_ratchet.py" }
+Invoke-Stage "dead-code ratchet" { & $py -m fleet_ratchets.dead_code_ratchet }
 # Not path-routed: a loop or poll added in one file counts against the whole tree.
-Invoke-Stage "request budget ratchet" { & $py "scripts/request_budget_ratchet.py" }
-Invoke-Stage "glossary ratchet" { & $py "scripts/glossary_ratchet.py" }
+Invoke-Stage "request budget ratchet" { & $py -m fleet_ratchets.request_budget_ratchet }
+Invoke-Stage "glossary ratchet" { & $py -m fleet_ratchets.glossary_ratchet }
 # Not path-routed: any tracked file can carry personal data. Exit 3 (no term list) fails here too.
-Invoke-Stage "personal data ratchet" { & $py "scripts/personal_data_ratchet.py" }
+Invoke-Stage "personal data ratchet" { & $py -m fleet_ratchets.personal_data_ratchet }
 # Not path-routed: a README edit can drop the link without touching either page.
-Invoke-Stage "start here ratchet" { & $py "scripts/start_here_ratchet.py" }
-Invoke-Stage "security ratchet" { & $py "scripts/security_ratchet.py" }
+Invoke-Stage "start here ratchet" { & $py -m fleet_ratchets.start_here_ratchet }
+Invoke-Stage "security ratchet" { & $py -m fleet_ratchets.security_ratchet }
 # Runtime write probe, first half: what already sits untracked or ignored under
 # the code folders, so the probe after the tests names only what they wrote.
 $runtimeSnapshot = Join-Path ([IO.Path]::GetTempPath()) "runtime-write-snapshot-$PID.json"
-Invoke-Stage "runtime write probe (snapshot)" { & $py "scripts/runtime_write_ratchet.py" --snapshot $runtimeSnapshot }
+Invoke-Stage "runtime write probe (snapshot)" { & $py -m fleet_ratchets.runtime_write_ratchet --snapshot $runtimeSnapshot }
 Invoke-Stage "pytest"        { & $py -m pytest }
-Invoke-Stage "runtime write probe" { & $py "scripts/runtime_write_ratchet.py" --probe $runtimeSnapshot }
+Invoke-Stage "runtime write probe" { & $py -m fleet_ratchets.runtime_write_ratchet --probe $runtimeSnapshot }
 
 Write-Host ""
 Write-Host "[PASS] all checks green - safe to ship." -ForegroundColor Green

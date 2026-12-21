@@ -1,8 +1,8 @@
-"""The pre-ship gate's vendored ratchet stages fail on a new finding and on "not confirmed".
+"""The pre-ship gate's ratchet stages fail on a new finding and on "not confirmed".
 
-Each stage runs the vendored script directly: `Invoke-Stage` fails on any non-zero
+Each stage runs the fleet-ratchets module directly: `Invoke-Stage` fails on any non-zero
 exit, so exit 1 (a new finding) and exit 3 (a detector that could not run) both stop
-the gate, and neither is a pass. The scripts run against throwaway git trees, never
+the gate, and neither is a pass. The modules run against throwaway git trees, never
 this repo's own.
 """
 import json
@@ -31,17 +31,17 @@ def _gate_stage_lines() -> list[str]:
 
 @pytest.mark.parametrize("name", ["static", "comment", "conventions", "docs"])
 def test_the_gate_runs_the_script_directly_on_the_whole_tree(name):
-    script = f"{name}_ratchet.py"
-    stages = [line for line in _gate_stage_lines() if script in line]
+    module = f"fleet_ratchets.{name}_ratchet"
+    stages = [line for line in _gate_stage_lines() if module in line]
     assert len(stages) == 1
     assert f'"{name} ratchet"' in stages[0]
-    assert re.search(rf'&\s+\$py\s+"scripts/{script}"\s*}}', stages[0])
+    assert re.search(rf"&\s+\$py\s+(-P\s+)?-m\s+{re.escape(module)}\s*}}", stages[0])
 
 
 def test_the_gate_runs_the_start_here_ratchet_with_an_empty_baseline():
-    stages = [line for line in _gate_stage_lines() if "start_here_ratchet.py" in line]
+    stages = [line for line in _gate_stage_lines() if "fleet_ratchets.start_here_ratchet" in line]
     assert len(stages) == 1
-    assert re.search(r'&\s+\$py\s+"scripts/start_here_ratchet.py"\s*}', stages[0])
+    assert re.search(r"&\s+\$py\s+(-P\s+)?-m\s+fleet_ratchets\.start_here_ratchet\s*}", stages[0])
     config = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
     assert config["start_here_ratchet"]["enabled"] is True
     assert "exempt" not in config["start_here_ratchet"]
@@ -55,27 +55,14 @@ def test_invoke_stage_fails_on_any_non_zero_exit():
     assert not re.search(r"\$LASTEXITCODE\s+-eq\s+[123]\b", gate)
 
 
-@pytest.mark.parametrize("name", ["static", "comment", "conventions", "docs"])
-def test_the_script_is_vendored_and_enabled(name):
+@pytest.mark.parametrize("name", ["static", "comment", "conventions", "docs", "request_budget"])
+def test_the_ratchet_is_enabled(name):
     config = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
-    entry = config["vendored"][f"{name}_ratchet"]
-    assert entry["dest"] == f"scripts/{name}_ratchet.py"
-    assert re.fullmatch(r"[0-9a-f]{40}", entry["sha"])
-    assert (REPO_ROOT / entry["dest"]).is_file()
     assert config[f"{name}_ratchet"]["enabled"] is True
 
 
 def _tree(tmp_path: Path, name: str, files: dict[str, str], extra_config: str = "") -> Path:
-    """A git tree holding the vendored script, an empty baseline and `files`."""
-    (tmp_path / "scripts").mkdir()
-    script = f"scripts/{name}_ratchet.py"
-    (tmp_path / script).write_bytes((REPO_ROOT / script).read_bytes())
-    for suffix in ("readers", "state", "scan"):  # the conventions and request-budget ratchets load these siblings
-        sibling = REPO_ROOT / f"scripts/{name}_{suffix}.py"
-        if sibling.is_file():
-            (tmp_path / "scripts" / sibling.name).write_bytes(sibling.read_bytes())
-    shared = REPO_ROOT / "scripts" / "ratchet_baseline.py"  # every ratchet loads it to find its baseline
-    (tmp_path / "scripts" / shared.name).write_bytes(shared.read_bytes())
+    """A git tree holding the table, an empty baseline and `files`."""
     config = f"[{name}_ratchet]\nenabled = true\n" + extra_config
     (tmp_path / ".fleet.toml").write_text(config, encoding="utf-8")
     baseline = f".{name.replace('_', '-')}-ratchet-baseline.json"
@@ -90,7 +77,7 @@ def _tree(tmp_path: Path, name: str, files: dict[str, str], extra_config: str = 
 
 def _run(tree: Path, name: str, env: dict[str, str] | None = None):
     return subprocess.run(
-        [sys.executable, f"scripts/{name}_ratchet.py"],
+        [sys.executable, "-P", "-m", f"fleet_ratchets.{name}_ratchet"],
         cwd=tree,
         capture_output=True,
         text=True,
@@ -157,20 +144,10 @@ def test_an_unparseable_file_is_not_confirmed_for_conventions(tmp_path):
 
 
 def test_the_gate_runs_the_request_budget_ratchet_on_the_whole_tree():
-    stages = [line for line in _gate_stage_lines() if "request_budget_ratchet.py" in line]
+    stages = [line for line in _gate_stage_lines() if "fleet_ratchets.request_budget_ratchet" in line]
     assert len(stages) == 1
     assert '"request budget ratchet"' in stages[0]
-    assert re.search(r'&\s+\$py\s+"scripts/request_budget_ratchet.py"\s*}', stages[0])
-
-
-def test_the_request_budget_scripts_are_vendored_and_enabled():
-    config = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
-    for key in ("request_budget_ratchet", "request_budget_scan"):
-        entry = config["vendored"][key]
-        assert entry["dest"] == f"scripts/{key}.py"
-        assert re.fullmatch(r"[0-9a-f]{40}", entry["sha"])
-        assert (REPO_ROOT / entry["dest"]).is_file()
-    assert config["request_budget_ratchet"]["enabled"] is True
+    assert re.search(r"&\s+\$py\s+(-P\s+)?-m\s+fleet_ratchets\.request_budget_ratchet\s*}", stages[0])
 
 
 def test_a_seeded_fast_loop_fails_request_budget_by_rule(tmp_path):

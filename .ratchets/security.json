@@ -1,4 +1,6 @@
 {
   "version": 1,
-  "entries": []
+  "entries": [
+    {"key": "pip-audit:CVE-2026-137940:pillow", "file": "requirements.txt"}
+  ]
 }

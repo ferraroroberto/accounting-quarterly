@@ -15,7 +15,4 @@
 /docs/static-ratchet.md
 /docs/structure-ratchet.md
 /scripts/box_lock_gate.ps1
-/src/pooled_http.py
-/src/safe_outbound.py
-/src/webhook_replay.py
 # END vendored-copies

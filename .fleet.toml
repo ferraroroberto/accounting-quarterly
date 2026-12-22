@@ -12,12 +12,9 @@ depends_on  = ["local-llm-hub"]
 # Vendored byte-for-byte from project-scaffolding. sha = the source repo commit
 # the copy was taken from; /propagate-vendored hash-verifies + bumps.
 [vendored]
-webhook_replay = { src = "src/webhook_replay.py", sha = "ed092e26e7588cd77ae80a376ab73d7d0eb663cf", dest = "src/webhook_replay.py" }
-safe_outbound = { src = "src/safe_outbound.py", sha = "ed092e26e7588cd77ae80a376ab73d7d0eb663cf", dest = "src/safe_outbound.py" }
 security_ratchet_doc = { src = "docs/security-ratchet.md", sha = "ed092e26e7588cd77ae80a376ab73d7d0eb663cf", dest = "docs/security-ratchet.md" }
 start_here_ratchet_doc = { src = "docs/start-here-ratchet.md", sha = "adbee1bb5cb91ec62955d6aa37a9fce6c3636b32", dest = "docs/start-here-ratchet.md" }
 box_lock_gate = { src = "scripts/box_lock_gate.ps1", sha = "de5b351ecbc58f0908bc1cbdcdf76fd41f36005d", dest = "scripts/box_lock_gate.ps1" }
-pooled_http = { src = "src/pooled_http.py", sha = "2283942d72dab46a26c91cca72d50b053d4e1c19", dest = "src/pooled_http.py" }
 
 # [docs_ratchet] -- the scaffold's docs ratchet. The gate (scripts/verify-before-ship.ps1)
 # runs fleet_ratchets.docs_ratchet, which fails when
@@ -230,6 +227,8 @@ baseline = ".ratchets/start-here.json"
 # A listed tool that is not installed is exit 3 (not run), never a pass. semgrep
 # and pip-audit are isolated tools on PATH, not packages of this venv.
 # Mechanism + limits: docs/security-ratchet.md.
+# CVE-2026-137940 (pillow) is accepted in the baseline by the owner: the affected
+# ImageMath module is not used here. Remove the entry once Pillow ships a fixed release.
 [security_ratchet]
 enabled  = true
 baseline = ".ratchets/security.json"
@@ -246,3 +245,12 @@ forge      = "github"
 remote     = "origin"
 base       = "main"
 gate       = ["{python}", "-m", "fleet_ratchets.run_ratchets"]
+
+# Bumps the fleet-helpers pin; project-scaffolding's docs/helpers-package.md.
+[helpers_update]
+enabled    = true
+auto_merge = false
+forge      = "github"
+remote     = "origin"
+base       = "main"
+gate       = ["{python}", "-m", "pytest", "-q", "tests", "--ignore=tests/e2e"]

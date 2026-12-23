@@ -2,7 +2,7 @@
 
 Two tables record whether a return is filed, and the calendar adds the date. Every reader hands
 what it observed to ``derive_filing_state``; none re-derives the state from a stored value. The
-rules, the state table and who reads it are in ``docs/filing-state.md``.
+rules, the state table and who reads it are in ``docs/quarter-close/filing-state.md``.
 """
 from __future__ import annotations
 

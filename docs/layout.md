@@ -1,6 +1,6 @@
 # Layout
 
-Where code goes in this repo. The repo's shape is `streamlit` (declared in `.fleet.toml`); the canonical tree and placement rules for that shape are in project-scaffolding's `docs/repo-layout.md`. The structure ratchet (`fleet_ratchets.structure_ratchet`, a stage of `scripts/verify-before-ship.ps1`) holds the layout to it: a new file over 1,000 lines, a new function over 100 lines, a directory past 40 modules or a `src/` module importing `app/` fails the gate, and a baselined offender may not grow past its size in `.structure-ratchet-baseline.json`. The module-by-module tree is [`project-structure.md`](project-structure.md).
+Where code goes in this repo. The repo's shape is `streamlit` (declared in `.fleet.toml`); the canonical tree and placement rules for that shape are in project-scaffolding's `docs/repo-layout.md`. The structure ratchet (`fleet_ratchets.structure_ratchet`, a stage of `scripts/verify-before-ship.ps1`) holds the layout to it: a new file over 1,000 lines, a new function over 100 lines, a directory past 40 modules or a `src/` module importing `app/` fails the gate, and a baselined offender may not grow past its size in `.structure-ratchet-baseline.json`. The module-by-module tree is [`project-structure.md`](app/project-structure.md).
 
 ## Top-level folders
 

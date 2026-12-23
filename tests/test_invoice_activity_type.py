@@ -9,7 +9,7 @@ import sqlite3
 import pytest
 
 from src.database import init_db, upsert_invoice
-from src.pl_by_activity import compute_pl_by_activity
+from src.tax.pl_by_activity import compute_pl_by_activity
 from src.vendor_registry import Vendor, VendorRegistry
 
 YEAR = 2025

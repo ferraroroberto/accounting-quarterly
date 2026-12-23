@@ -8,7 +8,7 @@ from typing import Optional
 from src.database import connection
 from src.database.connection import get_connection
 from src.logger import get_logger
-from src.tax_codes import (
+from src.tax.tax_codes import (
     derive_geo_region_from_nif,
     derive_tax_treatment_for_invoice,
     derive_vat_treatment_for_invoice,
@@ -159,7 +159,7 @@ def _ensure_invoices_schema(conn: sqlite3.Connection) -> None:
         "reviewed_at": "TEXT",
         # FX resolution: the LLM's own subtotal_eur/iva_amount/total_eur are
         # only a cross-check — the authoritative EUR figure is resolved by
-        # src.fx_rates.resolve_invoice_amounts (ECB rate on invoice_date, or the
+        # src.payments.fx_rates.resolve_invoice_amounts (ECB rate on invoice_date, or the
         # EUR actually charged when the document states it) and written here.
         "charged_eur": "REAL",             # EUR actually charged, when the document states it (expenses)
         "fx_rate_used": "REAL",            # 1 EUR = fx_rate_used units of original_currency
@@ -295,7 +295,7 @@ def _ensure_audit_schema(conn: sqlite3.Connection) -> None:
     """)
 
 
-# Snapshot statuses (a subset of ``src.tax_models.FilingStatus``).
+# Snapshot statuses (a subset of ``src.tax.tax_models.FilingStatus``).
 SNAPSHOT_COMPUTED = "COMPUTED"
 SNAPSHOT_FILED = "FILED"
 

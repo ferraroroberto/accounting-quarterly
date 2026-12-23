@@ -24,8 +24,8 @@ from src.returns.filing_state import (
     FilingState,
     derive_filing_state,
 )
-from src.tax_engine import get_tax_calendar
-from src.tax_models import FilingStatus
+from src.tax.tax_engine import get_tax_calendar
+from src.tax.tax_models import FilingStatus
 
 TODAY = date(2025, 7, 10)
 FAR = date(2025, 9, 1)  # more than 15 days after TODAY
@@ -105,7 +105,7 @@ class _FrozenDate(date):
 
 @pytest.fixture
 def db_path(tmp_path, monkeypatch):
-    monkeypatch.setattr("src.tax_engine.date", _FrozenDate)
+    monkeypatch.setattr("src.tax.tax_engine.date", _FrozenDate)
     path = tmp_path / "accounting.db"
     init_db(path)
     return path

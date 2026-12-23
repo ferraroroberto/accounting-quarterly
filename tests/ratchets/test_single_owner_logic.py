@@ -16,12 +16,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # (rule, directories scanned, regex of the second copy, files allowed to hold it)
 RULES = [
-    ("RETA / FX-difference rows are read through src.tax_data",
-     ("src/returns", "src/pl_by_activity.py", "app"),
+    ("RETA / FX-difference rows are read through src.tax.tax_data",
+     ("src/returns", "src/tax/pl_by_activity.py", "app"),
      r"SELECT\b[^;]{0,300}?\bFROM\s+(social_security_payments|fx_exchange_differences)\b", ()),
     ("a return identifies an expense vendor through expense_vendor_identity",
      ("src/returns",), r"\.match_invoice\(", ()),
-    ("the UI shows filing deadlines from src.tax_deadlines, not typed dates",
+    ("the UI shows filing deadlines from src.tax.tax_deadlines, not typed dates",
      ("app",), r"[\"'](April|July|October|January) \d{1,2}\b", ()),
     ("the CLI renders the classification review, it does not recompute it",
      ("scripts/close_quarter.py",),

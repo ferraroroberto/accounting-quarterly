@@ -1,6 +1,6 @@
 """Shared data-loading utilities for Streamlit tabs.
 
-Period loading, FX conversion and classification live in ``src/payments_loader.py``,
+Period loading, FX conversion and classification live in ``src/payments/payments_loader.py``,
 which the tabs call directly: the "db" mode they render with only reads stored
 classifications, so there is nothing to cache here. This module holds the
 first-year lookup and the cache reset.

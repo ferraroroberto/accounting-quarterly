@@ -8,7 +8,7 @@ from typing import Optional
 
 from src.database.connection import get_connection
 from src.logger import get_logger
-from src.tax_codes import (
+from src.tax.tax_codes import (
     EXCLUDED_REASONS,
     TAX_TREATMENTS_IN,
     TAX_TREATMENTS_OUT,

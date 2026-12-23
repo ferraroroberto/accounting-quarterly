@@ -1,6 +1,6 @@
 """Tests for Pydantic data models."""
 
-from src.models import ClassifiedPayment, MonthlyAggregation, Payment
+from src.core.models import ClassifiedPayment, MonthlyAggregation, Payment
 
 
 class TestPayment:

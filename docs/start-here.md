@@ -51,7 +51,7 @@ Review these before using the figures:
 - `classification_rules.json`: the activity and geography rules (see [classification.md](invoices/classification.md)).
 - `vendors.json` and `divergences.json` hold sample entries to replace with your own ([vendor-registry.md](invoices/vendor-registry.md), [reconciliation.md](quarter-close/reconciliation.md)).
 
-- **Check:** `& .\.venv\Scripts\python.exe -c "from src.config import load_config; from src.rules_engine import load_rules; load_config(); load_rules(); print('ok')"` prints `ok`.
+- **Check:** `& .\.venv\Scripts\python.exe -c "from src.config import load_config; from src.classify.rules_engine import load_rules; load_config(); load_rules(); print('ok')"` prints `ok`.
 - **If it fails:** `Config file not found` means the copy did not run from the repository folder. A `JSONDecodeError` names the line of a typing mistake in the file you edited.
 
 ## 4. Secrets (human)

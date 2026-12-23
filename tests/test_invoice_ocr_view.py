@@ -1,5 +1,5 @@
 """AppTest smoke coverage for the Invoice OCR tab after its save path moved to
-``src/invoice_ingest.py`` (#102): the "Extract new/changed" button extracts a
+``src/invoices/invoice_ingest.py`` (#102): the "Extract new/changed" button extracts a
 synthetic PDF (OCR mocked) into a temp DB. Synthetic data only."""
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 import src.database.connection as db_connection
-import src.invoice_ingest as invoice_ingest
-import src.invoice_scanner as invoice_scanner
+import src.invoices.invoice_ingest as invoice_ingest
+import src.invoices.invoice_scanner as invoice_scanner
 from src.database import get_invoices, init_db
 
 

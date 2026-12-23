@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 
 import src.database.connection as db_connection
-from src.close_pipeline import CloseContext, step_archive
+from src.close.close_pipeline import CloseContext, step_archive
 from src.database import init_db, upsert_invoice
-from src.relink import apply_relink, load_manifests, plan_relink
+from src.invoices.relink import apply_relink, load_manifests, plan_relink
 
 
 @pytest.fixture

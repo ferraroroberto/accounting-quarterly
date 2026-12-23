@@ -17,9 +17,13 @@ from src.database import (
     get_invoices,
     parse_locked_fields,
 )
-from src.fx_rates import FX_CROSS_CHECK_THRESHOLD_PCT, STALE_TOLERANCE_DAYS
-from src.invoice_ingest import extract_and_save, list_invoice_files, needs_extraction
+from src.invoices.invoice_ingest import (
+    extract_and_save,
+    list_invoice_files,
+    needs_extraction,
+)
 from src.logger import get_logger
+from src.payments.fx_rates import FX_CROSS_CHECK_THRESHOLD_PCT, STALE_TOLERANCE_DAYS
 from src.vendor_registry import load_registry
 
 log = get_logger(__name__)

@@ -8,10 +8,10 @@ import pytest
 
 from src.database import init_db
 from src.filed_returns import FiledReturn, store_filed_return
-from src.reconciliation import audit_entries_for_box
+from src.filing.reconciliation import audit_entries_for_box
 from src.returns.modelo_130 import compute_modelo_130, minoracion_art_110_3_c
-from src.tax_models import MODELO130_BOX_FIELDS
-from src.tax_snapshot_codec import decode_snapshot, encode_snapshot
+from src.tax.tax_models import MODELO130_BOX_FIELDS
+from src.tax.tax_snapshot_codec import decode_snapshot, encode_snapshot
 
 BOXES = tuple(f"{n:02d}" for n in range(1, 20))
 

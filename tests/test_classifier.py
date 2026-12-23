@@ -1,14 +1,14 @@
 """Tests for the classification engine."""
 import pytest
 
-from src.classifier import (
+from src.classify.classifier import (
     classify_activity,
     classify_batch,
     classify_geography,
     classify_payment,
     customer_vat_id,
 )
-from src.models import Payment
+from src.core.models import Payment
 
 
 class TestClassifyActivity:

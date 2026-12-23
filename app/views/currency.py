@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.flash import flash, show_flash
-from src.fx_rates import (
+from src.payments.fx_rates import (
     SUPPORTED_CURRENCIES,
     get_all_rates,
     get_rate_count,
@@ -140,7 +140,7 @@ def _render_rate_lookup() -> None:
         lookup_amount = st.number_input("Amount in foreign currency", value=100.0, key="fx_lookup_amt")
 
     if st.button("Convert to EUR", key="fx_convert"):
-        from src.fx_rates import convert_to_eur
+        from src.payments.fx_rates import convert_to_eur
         amount_eur, rate = convert_to_eur(lookup_amount, lookup_currency, lookup_date)
         if rate is not None:
             st.success(

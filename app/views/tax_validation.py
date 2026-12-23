@@ -4,7 +4,7 @@ Pick a model and period; every box of the filed return is lined up against
 the app's value with a status (✅ exact, 🟡 catalogued divergence, 🔴
 unexplained, ⚪ one side missing). The divergence catalogue
 (``divergences.json``) is edited at the bottom of the tab. All logic lives in
-``src/reconciliation.py``; this module only renders.
+``src/filing/reconciliation.py``; this module only renders.
 """
 from __future__ import annotations
 
@@ -20,8 +20,7 @@ from app.views.tax_audit import (
 from app.year_picker import year_input
 from src.database import get_connection, load_audit_entries
 from src.filed_returns import import_pdf
-from src.logger import get_logger
-from src.reconciliation import (
+from src.filing.reconciliation import (
     CATALOGUE_FIELDS,
     CATALOGUE_PATH,
     CATEGORIES,
@@ -41,6 +40,7 @@ from src.reconciliation import (
     save_catalogue,
     to_markdown,
 )
+from src.logger import get_logger
 
 log = get_logger(__name__)
 

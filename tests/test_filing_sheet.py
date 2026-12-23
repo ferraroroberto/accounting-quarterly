@@ -12,15 +12,15 @@ from src.database import (
     load_tax_snapshot_versions,
     load_tax_snapshots_for_period,
 )
-from src.filing_sheet import (
+from src.filing.filing_sheet import (
     aeat_amount,
     build_filing_sheet,
     mark_filed,
     render_markdown,
 )
-from src.reconciliation import result_boxes
-from src.tax_engine import compute_and_persist_tax_snapshots
-from src.tax_snapshot_codec import decode_snapshot
+from src.filing.reconciliation import result_boxes
+from src.tax.tax_engine import compute_and_persist_tax_snapshots
+from src.tax.tax_snapshot_codec import decode_snapshot
 
 YEAR, QUARTER = 2025, 1
 CONFIG = {"tax": {}}

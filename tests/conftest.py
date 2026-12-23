@@ -10,8 +10,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import src.vendor_registry as vendor_registry
-from src._json_store import JsonCache
-from src.models import Payment
+from src.core.models import Payment
+from src.storage._json_store import JsonCache
 
 APPTEST_TIMEOUT_S = 30
 """Script-run timeout for every AppTest in the suite. Streamlit's 3 s default is
@@ -47,7 +47,7 @@ def isolated_vendor_registry(tmp_path, monkeypatch):
 def isolated_divergence_catalogue(tmp_path, monkeypatch):
     """Point the divergence catalogue at a temp path: tests never read the real
     (private, git-ignored) divergences.json. Returns the temp catalogue path."""
-    import src.reconciliation as reconciliation
+    import src.filing.reconciliation as reconciliation
 
     path = tmp_path / "divergences.json"
     monkeypatch.setattr(reconciliation, "CATALOGUE_PATH", path)

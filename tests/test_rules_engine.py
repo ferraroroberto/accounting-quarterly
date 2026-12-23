@@ -1,7 +1,7 @@
 """Tests for the rules engine (load/save/reload)."""
 
 
-from src.rules_engine import load_rules, reload_rules, save_rules
+from src.classify.rules_engine import load_rules, reload_rules, save_rules
 
 
 class TestRulesEngine:
@@ -25,7 +25,7 @@ class TestRulesEngine:
         assert len(reloaded["activity_rules"]) == 6
 
     def test_load_missing_file_returns_defaults(self, tmp_path):
-        import src.rules_engine as re_mod
+        import src.classify.rules_engine as re_mod
         re_mod._cache.clear()  # clear cache from prior tests
         rules = load_rules(tmp_path / "nonexistent.json")
         assert rules["activity_rules"] == []

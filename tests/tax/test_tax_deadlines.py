@@ -6,8 +6,8 @@ from datetime import date
 
 import pytest
 
-from src.tax_deadlines import _easter_sunday, calendar_deadline, filing_deadline
-from src.tax_engine import get_tax_calendar
+from src.tax.tax_deadlines import _easter_sunday, calendar_deadline, filing_deadline
+from src.tax.tax_engine import get_tax_calendar
 
 
 @pytest.mark.parametrize("year,quarter,last_day,debit", [

@@ -20,7 +20,7 @@ from src.database import (
 from src.returns.modelo_130 import compute_modelo_130
 from src.returns.modelo_303 import compute_modelo_303
 from src.returns.modelo_347 import compute_modelo_347
-from src.tax_codes import (
+from src.tax.tax_codes import (
     EXCLUDED_REASONS,
     TAX_TREATMENTS_IN,
     TAX_TREATMENTS_OUT,
@@ -99,7 +99,7 @@ def _row(db_path, rid: str) -> dict:
 
 
 def _ocr_record(**overrides) -> dict:
-    """Shape of the record `src/invoice_ingest.extract_and_save` passes to upsert_invoice."""
+    """Shape of the record `src/invoices/invoice_ingest.extract_and_save` passes to upsert_invoice."""
     rec = {
         "filename": "vendor/inv-001.pdf",
         "direction": "in",

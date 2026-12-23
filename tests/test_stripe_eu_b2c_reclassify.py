@@ -13,13 +13,20 @@ from datetime import datetime
 import openpyxl
 import pytest
 
-from src.classifier import (
+from src.classify.classifier import (
     classify_payment,
     eur_default_foreign_warning,
     foreign_customer_hint,
 )
+from src.classify.reclassify import reclassify_stored
+from src.core.exceptions import (
+    InvalidSentReportError,
+    ReportAlreadyFrozenError,
+    StaleClassificationError,
+)
+from src.core.models import Payment
 from src.database import init_db, load_classified_payments, upsert_payments
-from src.declared_reports import (
+from src.payments.declared_reports import (
     DeclaredLine,
     declared_vs_live_drift,
     file_sha256,
@@ -28,19 +35,15 @@ from src.declared_reports import (
     get_declared_report,
     read_sent_report_lines,
 )
-from src.excel_exporter import assert_currency_geo_consistent, create_excel_report
-from src.exceptions import (
-    InvalidSentReportError,
-    ReportAlreadyFrozenError,
-    StaleClassificationError,
+from src.payments.excel_exporter import (
+    assert_currency_geo_consistent,
+    create_excel_report,
 )
-from src.models import Payment
-from src.reclassify import reclassify_stored
 from src.returns.modelo_130 import compute_modelo_130
 from src.returns.modelo_303 import compute_modelo_303
 from src.returns.modelo_349 import compute_modelo_349
 from src.returns.oss_return import compute_eu_b2c_threshold, compute_oss_return
-from src.vat_rules import vat_amount_on_base, vat_base_from_inclusive, vat_treatment
+from src.tax.vat_rules import vat_amount_on_base, vat_base_from_inclusive, vat_treatment
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -406,7 +409,7 @@ class TestDeclaredReport:
 # Freezing a previously sent report file (#138)
 # ---------------------------------------------------------------------------
 
-# The header row of the exporter's `import` sheet (src.excel_exporter._write_import_sheet).
+# The header row of the exporter's `import` sheet (src.payments.excel_exporter._write_import_sheet).
 _SENT_HEADERS = [
     "id", "Created Date", "Description", "Converted Amount", "Converted Amount Refunded",
     "Fee", "Currency", "Net Amount",

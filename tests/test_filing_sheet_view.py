@@ -16,7 +16,12 @@ if str(ROOT) not in sys.path:
 
 def _render_sheet() -> None:
     from app.views import filing_sheet
-    from src.filing_sheet import FilingSheet, ModelSheet, SheetBox, filing_deadline
+    from src.filing.filing_sheet import (
+        FilingSheet,
+        ModelSheet,
+        SheetBox,
+        filing_deadline,
+    )
 
     def _sheet(year: int, quarter: int) -> FilingSheet:
         m303 = ModelSheet(

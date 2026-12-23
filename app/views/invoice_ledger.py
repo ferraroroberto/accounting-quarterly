@@ -21,13 +21,13 @@ from src.database import (
     unlock_invoice_fields,
     update_invoice_fields,
 )
-from src.fx_rates import (
+from src.logger import get_logger
+from src.payments.fx_rates import (
     FX_CROSS_CHECK_THRESHOLD_PCT,
     get_exchange_differences,
     record_exchange_difference,
 )
-from src.logger import get_logger
-from src.tax_codes import EXCLUDED_REASONS, TAX_TREATMENTS_IN, TAX_TREATMENTS_OUT
+from src.tax.tax_codes import EXCLUDED_REASONS, TAX_TREATMENTS_IN, TAX_TREATMENTS_OUT
 from src.vendor_registry import load_registry
 
 log = get_logger(__name__)

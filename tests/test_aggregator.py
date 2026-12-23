@@ -1,13 +1,13 @@
 """Tests for the aggregation logic."""
 import pytest
 
-from src.aggregator import (
+from src.classify.classifier import classify_batch
+from src.payments.aggregator import (
     aggregate_by_month,
     calculate_grand_totals,
     calculate_regional_totals,
     get_transaction_count,
 )
-from src.classifier import classify_batch
 
 
 class TestAggregation:

@@ -19,11 +19,11 @@ from src.database import (
     load_tax_snapshots_for_period,
     upsert_filing_status,
 )
-from src.declared_reports import get_declared_report
+from src.payments.declared_reports import get_declared_report
 from src.returns.oss_return import compute_eu_b2c_threshold
-from src.tax_deadlines import SHEET_MODELS, calendar_deadline
-from src.tax_engine import compute_and_persist_tax_snapshots, get_tax_calendar
-from src.tax_models import (
+from src.tax.tax_deadlines import SHEET_MODELS, calendar_deadline
+from src.tax.tax_engine import compute_and_persist_tax_snapshots, get_tax_calendar
+from src.tax.tax_models import (
     MODELO130_BOX_LABELS,
     MODELO303_BOX_LABELS,
     EUB2CThresholdResult,
@@ -33,7 +33,7 @@ from src.tax_models import (
     Modelo349Result,
     OSSReturnResult,
 )
-from src.tax_snapshot_codec import decode_snapshot
+from src.tax.tax_snapshot_codec import decode_snapshot
 
 _DISCLAIMER = (
     "> **This tool pre-fills tax data for review purposes only. It does not constitute tax advice. "
@@ -135,7 +135,7 @@ def _render_tax_calendar(year: int) -> None:
 # ---------------------------------------------------------------------------
 
 # Box grouping/order for this tab's display only — labels are the single
-# canonical MODELO303_BOX_LABELS table (src/tax_models.py), shared with
+# canonical MODELO303_BOX_LABELS table (src/tax/tax_models.py), shared with
 # the reconciliation view and the filing sheet.
 _M303_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("IVA devengado", ("01", "03", "04", "06", "07", "09", "10", "11", "12", "13", "27")),
@@ -212,7 +212,7 @@ def _render_modelo_303(year: int, quarter: int, bundle: dict[str, tuple[Any, str
 # ---------------------------------------------------------------------------
 
 # Box grouping/order for this tab's display only — labels are the single
-# canonical MODELO130_BOX_LABELS table (src/tax_models.py), shared with
+# canonical MODELO130_BOX_LABELS table (src/tax/tax_models.py), shared with
 # the reconciliation view and the filing sheet.
 _M130_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("I. Actividades económicas en estimación directa (año acumulado)",

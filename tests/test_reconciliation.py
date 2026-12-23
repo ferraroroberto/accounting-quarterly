@@ -1,4 +1,4 @@
-"""Tests for src/reconciliation.py — filed-vs-app matching, catalogue, 349
+"""Tests for src/filing/reconciliation.py — filed-vs-app matching, catalogue, 349
 operators, markdown export and the engine → AEAT box adapter (303, 130, 349
 and the Modelo 390 engine, all through ``aeat_boxes()``).
 
@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-import src.filed_reference as filed_reference
-import src.reconciliation as rc
+import src.filing.filed_reference as filed_reference
+import src.filing.reconciliation as rc
 from src.database import init_db, load_audit_entries_conn, upsert_audit_entries_conn
 from src.filed_returns import FiledReturn, Operator349, store_filed_return
-from src.reconciliation import (
+from src.filing.reconciliation import (
     STATUS_CATALOGUED,
     STATUS_EXACT,
     STATUS_MISSING,
@@ -37,7 +37,7 @@ from src.reconciliation import (
 )
 from src.returns.modelo_130 import compute_modelo_130
 from src.returns.modelo_303 import compute_modelo_303
-from src.tax_models import AuditEntry
+from src.tax.tax_models import AuditEntry
 
 ROOT = Path(__file__).parent.parent
 CFG: dict = {"tax": {}}

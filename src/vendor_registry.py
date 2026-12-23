@@ -47,7 +47,6 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import IO, Any, Iterable, Optional
 
-from src._json_store import JsonCache
 from src.database import (
     filed_snapshot_periods,
     get_connection,
@@ -56,8 +55,9 @@ from src.database import (
     upsert_invoice,
 )
 from src.logger import get_logger
+from src.storage._json_store import JsonCache
 from src.storage.runtime_files import save_text
-from src.tax_codes import (
+from src.tax.tax_codes import (
     EU_VAT_PREFIXES,  # the one EU-country list; shared rather than duplicated
     TAX_TREATMENTS_IN,
     derive_geo_region_from_nif,
@@ -69,7 +69,7 @@ log = get_logger(__name__)
 
 REGISTRY_PATH = Path(__file__).parent.parent / "vendors.json"
 
-# Business activities, in the Stripe classifier's vocabulary (src.models.ActivityType),
+# Business activities, in the Stripe classifier's vocabulary (src.core.models.ActivityType),
 # and the IAE epigraph each one is registered under (P&L per activity for the Renta).
 ACTIVITIES: tuple[str, ...] = ("COACHING", "NEWSLETTER", "ILLUSTRATIONS")
 ACTIVITY_IAE: dict[str, str] = {"COACHING": "826", "NEWSLETTER": "751", "ILLUSTRATIONS": "861"}

@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.fx_rates import (
+from src.payments.fx_rates import (
     SUPPORTED_CURRENCIES,
     convert_to_eur,
     get_all_rates,
@@ -89,7 +89,7 @@ class TestFallback:
 
     def test_fallback_no_data_before(self, fx_db_with_rates):
         # Before any stored data, tries API then returns None
-        with patch("src.fx_rates.fetch_single_date", side_effect=Exception("no network")):
+        with patch("src.payments.fx_rates.fetch_single_date", side_effect=Exception("no network")):
             rate = get_rate_with_fallback(date(2020, 1, 1), "USD", fx_db_with_rates)
             assert rate is None
 
@@ -115,7 +115,7 @@ class TestConvertToEur:
         assert amount == round(50.0 / 0.8410, 2)
 
     def test_no_rate_returns_original(self, fx_db):
-        with patch("src.fx_rates.fetch_single_date", side_effect=Exception("no network")):
+        with patch("src.payments.fx_rates.fetch_single_date", side_effect=Exception("no network")):
             amount, rate = convert_to_eur(100.0, "JPY", date(2025, 1, 15), fx_db)
             assert amount == 100.0
             assert rate is None
@@ -145,7 +145,7 @@ class TestFallbackInfo:
         assert info.rate == 1.0350 and info.is_stale
 
     def test_no_data_and_no_network_is_flagged_none(self, fx_db_with_rates):
-        with patch("src.fx_rates.fetch_single_date", side_effect=Exception("no network")):
+        with patch("src.payments.fx_rates.fetch_single_date", side_effect=Exception("no network")):
             info = get_rate_with_fallback_info(date(2020, 1, 1), "USD", fx_db_with_rates)
         assert info.rate is None and info.source == "none" and info.is_stale
 
@@ -157,9 +157,9 @@ class TestFallbackInfo:
 
 
 class TestFetchRates:
-    @patch("src.fx_rates.pooled_request")
+    @patch("src.payments.fx_rates.pooled_request")
     def test_fetch_rates_range(self, mock_get, fx_db):
-        from src.fx_rates import fetch_rates_range
+        from src.payments.fx_rates import fetch_rates_range
 
         mock_response = MagicMock()
         mock_response.json.return_value = {
@@ -174,9 +174,9 @@ class TestFetchRates:
         assert "2025-01-15" in rates
         assert rates["2025-01-15"]["USD"] == 1.028
 
-    @patch("src.fx_rates.pooled_request")
+    @patch("src.payments.fx_rates.pooled_request")
     def test_fetch_single_date(self, mock_get, fx_db):
-        from src.fx_rates import fetch_single_date
+        from src.payments.fx_rates import fetch_single_date
 
         mock_response = MagicMock()
         mock_response.json.return_value = {

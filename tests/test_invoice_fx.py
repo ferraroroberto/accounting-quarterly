@@ -18,7 +18,7 @@ from src.database import (
     update_invoice_fields,
     upsert_invoice,
 )
-from src.fx_rates import (
+from src.payments.fx_rates import (
     SUPPORTED_CURRENCIES,
     get_currencies_in_use,
     get_exchange_differences,
@@ -110,7 +110,7 @@ class TestResolveInvoiceAmounts:
         assert r.fx_rate_used == pytest.approx(50.0 / 42.50, rel=1e-4)
 
     def test_missing_rate_is_flagged_not_silent(self, db):
-        with patch("src.fx_rates.fetch_single_date", side_effect=Exception("no network")):
+        with patch("src.payments.fx_rates.fetch_single_date", side_effect=Exception("no network")):
             data = _extracted(invoice_date="2020-01-01")  # nothing stored before this date
             r = resolve_invoice_amounts("in", data, db_path=db)
         assert r.fx_source == "NO_RATE"
@@ -152,7 +152,7 @@ class TestResolveInvoiceAmounts:
 
 
 # ---------------------------------------------------------------------------
-# Ingestion → storage (mirrors src/invoice_ingest.extract_and_save)
+# Ingestion → storage (mirrors src/invoices/invoice_ingest.extract_and_save)
 # ---------------------------------------------------------------------------
 
 def _ingest(direction: str, db_path, **data_overrides) -> str:
@@ -308,9 +308,9 @@ class TestBackfill:
         assert set(SUPPORTED_CURRENCIES) <= set(found)
         assert "AUD" in found
 
-    @patch("src.fx_rates.pooled_request")
+    @patch("src.payments.fx_rates.pooled_request")
     def test_backfill_to_today_stores_rates_for_currencies_in_use(self, mock_get, db):
-        from src.fx_rates import backfill_to_today
+        from src.payments.fx_rates import backfill_to_today
 
         _seed_invoice_currency(db, "AUD", "vendor/aud2.pdf")
 
@@ -323,9 +323,9 @@ class TestBackfill:
         assert mock_get.called
 
     def test_backfill_never_raises_on_network_failure(self, db):
-        from src.fx_rates import backfill_to_today
+        from src.payments.fx_rates import backfill_to_today
 
-        with patch("src.fx_rates.pooled_request", side_effect=Exception("offline")):
+        with patch("src.payments.fx_rates.pooled_request", side_effect=Exception("offline")):
             stored = backfill_to_today(db_path=db)
         assert stored == 0
 

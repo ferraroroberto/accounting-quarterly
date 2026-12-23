@@ -6,7 +6,7 @@ The **Reconciliation** tab lines up every box of a filed AEAT return against the
 
 1. Pick a model (303, 130, 349, 390) and a period; the picker defaults to the latest filed period and lists the filed periods on record.
 2. Filed values come from the **AEAT receipts imported into the database** (tables `filed_returns` / `filed_349_operators`, see below). `tmp/validation/validation.yaml` (gitignored — never committed) is a fallback, used only for periods whose receipt has not been imported. On an imported return a blank box counts as 0; a YAML filing only knows the boxes it lists.
-3. App values come from `src/reconciliation.reconcile(model, year, quarter, conn, config)`: it computes the period's engine result and reads its `aeat_boxes()` (keyed by the box number printed on the form). The Modelo 390 comes from its own engine (`src/returns/modelo_390.py`, see [Annual Pack](annual-pack.md)), built from the year's four 303 results; its drill-down shows the live 390 audit cells.
+3. App values come from `src/filing/reconciliation.reconcile(model, year, quarter, conn, config)`: it computes the period's engine result and reads its `aeat_boxes()` (keyed by the box number printed on the form). The Modelo 390 comes from its own engine (`src/returns/modelo_390.py`, see [Annual Pack](annual-pack.md)), built from the year's four 303 results; its drill-down shows the live 390 audit cells.
 4. One row per box in the union of both sides: filed / app / diff (**app − filed**) / status / tag / explanation. The Modelo 349 also gets one row per operator, keyed `op:<VATID>:<KEY>` (country prefix + number, operation key) and summed per operator on each side.
 
 | Status | Meaning |
@@ -19,7 +19,7 @@ The **Reconciliation** tab lines up every box of a filed AEAT return against the
 With no filed return for the period the tab shows guidance and the app's own figures (all ⚪) instead of failing.
 
 - **Drill-down:** pick an app box to see the audit cells behind it — formula, inputs and records — from the latest `tax_audit_log` run for the period (written by **Calculate tax**), or from the live computation when no run is stored.
-- **Export:** **⬇️ Download table as markdown** writes the table (with status counts) for a private reconciliation note; `src/reconciliation.to_markdown` is the same function.
+- **Export:** **⬇️ Download table as markdown** writes the table (with status counts) for a private reconciliation note; `src/filing/reconciliation.to_markdown` is the same function.
 
 ## Divergence catalogue (`divergences.json`)
 
@@ -45,7 +45,7 @@ A git-ignored JSON file at the repo root (`divergences.json.example` ships fake 
 
 A differing box that matches an entry for its model, period and box shows 🟡 with the entry's tag and explanation; the first matching entry wins. A ⚪ row is never catalogued.
 
-`src/filed_reference.py` is only the loader of the filed returns (`load_reference_filings` / `find_filing`: imported receipts first, `validation.yaml` as the fallback); the comparison itself lives in `src/reconciliation.py`.
+`src/filing/filed_reference.py` is only the loader of the filed returns (`load_reference_filings` / `find_filing`: imported receipts first, `validation.yaml` as the fallback); the comparison itself lives in `src/filing/reconciliation.py`.
 
 ## Importing filed AEAT receipts
 

@@ -16,12 +16,13 @@ from pathlib import Path
 import pytest
 
 import src.database.connection as db_connection
-import src.filed_reference as filed_reference
-import src.fx_rates as fx_rates
-import src.invoice_ingest as invoice_ingest
-from src import close_pipeline as cp
-from src.classifier import classify_payment
-from src.close_pipeline import CloseContext, StepResult
+import src.filing.filed_reference as filed_reference
+import src.invoices.invoice_ingest as invoice_ingest
+import src.payments.fx_rates as fx_rates
+from src.classify.classifier import classify_payment
+from src.close import close_pipeline as cp
+from src.close.close_pipeline import CloseContext, StepResult
+from src.core.models import Payment
 from src.database import (
     get_invoices,
     init_db,
@@ -29,9 +30,8 @@ from src.database import (
     upsert_invoice,
     upsert_payments,
 )
-from src.declared_reports import get_declared_report
 from src.filed_returns import FiledReturn, store_filed_return
-from src.models import Payment
+from src.payments.declared_reports import get_declared_report
 
 ROOT = Path(__file__).parent.parent
 YEAR, QUARTER = 2025, 1
@@ -510,7 +510,7 @@ def test_gestor_pack_draft_then_freeze(ctx):
 
 def test_gestor_pack_invoices_come_from_the_quarter_ledger(ctx):
     """#157: invoices OCR'd before ``sweep`` ran still reach the pack; the email counts the pack."""
-    # Stored like src.invoice_ingest stores it: the path relative to the invoice dir, native separators.
+    # Stored like src.invoices.invoice_ingest stores it: the path relative to the invoice dir, native separators.
     def ingest(direction: str, rel: str, invoice_date: str, **kw) -> None:
         _pdf(ctx, direction, rel)
         upsert_invoice({"filename": str(Path(rel)), "direction": direction, "invoice_date": invoice_date,
@@ -553,7 +553,7 @@ def test_gestor_pack_invoices_come_from_the_quarter_ledger(ctx):
 def test_freeze_sent_report_file(ctx, tmp_path):
     import openpyxl
 
-    from src.exceptions import ReportAlreadyFrozenError
+    from src.core.exceptions import ReportAlreadyFrozenError
 
     cp.step_stripe(ctx, fetch=_stripe_fetch(ctx, PAYMENTS))
     sent = tmp_path / "Stripe_Report_Q1_2025.xlsx"

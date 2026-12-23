@@ -1,4 +1,4 @@
-"""Characterization tests for ``src.invoice_ocr._parse_json_object`` (#192).
+"""Characterization tests for ``src.invoices.invoice_ocr._parse_json_object`` (#192).
 
 Pins how a model reply is turned into a dict — fences, surrounding prose,
 nested braces, braces/escapes inside strings, and the failure modes — so the
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.invoice_ocr import _parse_json_object
+from src.invoices.invoice_ocr import _parse_json_object
 
 
 @pytest.mark.parametrize(

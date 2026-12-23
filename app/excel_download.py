@@ -7,9 +7,9 @@ from typing import Optional
 
 import streamlit as st
 
-from src.excel_exporter import create_excel_report
-from src.exceptions import StaleClassificationError
-from src.models import ClassifiedPayment
+from src.core.exceptions import StaleClassificationError
+from src.core.models import ClassifiedPayment
+from src.payments.excel_exporter import create_excel_report
 
 
 def render_excel_download(

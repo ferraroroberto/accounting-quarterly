@@ -86,8 +86,9 @@ if str(ROOT) not in sys.path:
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 
+from src.classify.rules_engine import load_rules, save_rules  # noqa: E402
 from src.close.classification_review import DEFAULT_GEO_RULES, review_classifications  # noqa: E402
-from src.close_pipeline import (  # noqa: E402
+from src.close.close_pipeline import (  # noqa: E402
     STEP_ORDER,
     CloseContext,
     StepResult,
@@ -107,16 +108,15 @@ from src.close_pipeline import (  # noqa: E402
     step_vendors,
     write_stripe_report,
 )
+from src.core.exceptions import InvalidSentReportError, ReportAlreadyFrozenError  # noqa: E402
+from src.core.periods import quarter_datetime_bounds  # noqa: E402
 from src.database import get_connection, init_db  # noqa: E402
-from src.exceptions import InvalidSentReportError, ReportAlreadyFrozenError  # noqa: E402
-from src.payments_loader import get_classified_for_period  # noqa: E402
-from src.periods import quarter_datetime_bounds  # noqa: E402
-from src.rules_engine import load_rules, save_rules  # noqa: E402
-from src.stripe_client import fetch_charges  # noqa: E402
-from src.tax_data import load_app_config  # noqa: E402
+from src.payments.payments_loader import get_classified_for_period  # noqa: E402
+from src.payments.stripe_client import fetch_charges  # noqa: E402
+from src.tax.tax_data import load_app_config  # noqa: E402
 
 if TYPE_CHECKING:
-    from src.reclassify import ReclassifyResult
+    from src.classify.reclassify import ReclassifyResult
 
 
 def previous_quarter(today: datetime | None = None) -> tuple[int, int]:
@@ -245,7 +245,7 @@ def cmd_stripe_check(args: argparse.Namespace) -> int:
 def cmd_stripe_fetch(args: argparse.Namespace) -> int:
     if args.backfill_fee_split:
         return _backfill_fee_split(args, *quarter_datetime_bounds(args.year, args.quarter))
-    from src.aggregator import calculate_grand_totals
+    from src.payments.aggregator import calculate_grand_totals
 
     start, end = quarter_datetime_bounds(args.year, args.quarter)
     payments = get_classified_for_period(
@@ -289,7 +289,7 @@ def cmd_stripe_fetch(args: argparse.Namespace) -> int:
 
 
 def _backfill_fee_split(args: argparse.Namespace, q_start: datetime, q_end: datetime) -> int:
-    from src.stripe_client import backfill_fee_split
+    from src.payments.stripe_client import backfill_fee_split
 
     start = datetime.strptime(args.from_date, "%Y-%m-%d") if args.from_date else q_start
     end = (datetime.strptime(args.to_date, "%Y-%m-%d").replace(hour=23, minute=59, second=59)
@@ -313,7 +313,7 @@ def _print_reclassify(result: ReclassifyResult) -> None:
 
 
 def cmd_reclassify(args: argparse.Namespace) -> int:
-    from src.reclassify import reclassify_stored
+    from src.classify.reclassify import reclassify_stored
 
     start = datetime.strptime(args.from_date, "%Y-%m-%d")
     end = (datetime.strptime(args.to_date, "%Y-%m-%d").replace(hour=23, minute=59, second=59)
@@ -323,7 +323,7 @@ def cmd_reclassify(args: argparse.Namespace) -> int:
 
 
 def cmd_backfill_emails(args: argparse.Namespace) -> int:
-    from src.stripe_client import backfill_billing_details_from_raw_source
+    from src.payments.stripe_client import backfill_billing_details_from_raw_source
 
     result = backfill_billing_details_from_raw_source(dry_run=args.dry_run)
     verb = "would update" if result.dry_run else "updated"
@@ -367,7 +367,7 @@ def cmd_archive(args: argparse.Namespace) -> int:
 
 def cmd_relink(args: argparse.Namespace) -> int:
     """Re-point invoice records at moved/renamed PDFs. Exit 1 while anything is unresolved."""
-    from src.relink import apply_relink, load_manifests, plan_relink
+    from src.invoices.relink import apply_relink, load_manifests, plan_relink
 
     init_db()
     old_roots = {"in": args.old_in_dir, "out": args.old_out_dir}
@@ -385,7 +385,7 @@ def cmd_fx_backfill(_args: argparse.Namespace) -> int:
     Idempotent — safe to rerun at every close-quarter. Uses every currency
     seen in stored invoices/transactions, not just the hard-coded default list.
     """
-    from src.fx_rates import backfill_to_today
+    from src.payments.fx_rates import backfill_to_today
 
     stored = backfill_to_today()
     print(f"FX backfill: stored {stored} rate entries.")
@@ -399,7 +399,10 @@ def cmd_fx_recompute(args: argparse.Namespace) -> int:
     fix) still carry whatever EUR figure the LLM guessed. Writes unless
     `--dry-run` is given.
     """
-    from src.fx_rates import FX_CROSS_CHECK_THRESHOLD_PCT, recompute_stored_invoice_fx
+    from src.payments.fx_rates import (
+        FX_CROSS_CHECK_THRESHOLD_PCT,
+        recompute_stored_invoice_fx,
+    )
 
     result = recompute_stored_invoice_fx(dry_run=args.dry_run, since=args.since)
     mode = "DRY RUN — nothing written" if result.dry_run else "APPLIED"

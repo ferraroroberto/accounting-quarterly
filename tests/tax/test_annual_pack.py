@@ -19,8 +19,6 @@ from src.annual_pack import (
 )
 from src.database import add_tax_entry, init_db
 from src.filed_returns import FiledReturn, store_filed_return
-from src.fixed_assets import FixedAsset, add_fixed_asset
-from src.pl_by_activity import compute_pl_by_activity
 from src.returns.modelo_130 import compute_modelo_130
 from src.returns.modelo_303 import compute_modelo_303
 from src.returns.modelo_347 import (
@@ -30,7 +28,9 @@ from src.returns.modelo_347 import (
     compute_modelo_347_purchases,
 )
 from src.returns.modelo_390 import compute_modelo_390
-from src.tax_models import Modelo303Result
+from src.tax.fixed_assets import FixedAsset, add_fixed_asset
+from src.tax.pl_by_activity import compute_pl_by_activity
+from src.tax.tax_models import Modelo303Result
 from src.vendor_registry import Vendor, VendorRegistry
 
 CFG: dict = {"tax": {}}
@@ -502,7 +502,7 @@ def test_347_threshold_has_one_source():
     from pathlib import Path
 
     from src.returns.modelo_347 import Modelo347PurchasesResult
-    from src.tax_models import THRESHOLD_347_EUR, Modelo347Result
+    from src.tax.tax_models import THRESHOLD_347_EUR, Modelo347Result
 
     assert Modelo347Result(year=2025).threshold == THRESHOLD_347_EUR
     assert Modelo347PurchasesResult(year=2025).threshold == THRESHOLD_347_EUR
@@ -513,4 +513,4 @@ def test_347_threshold_has_one_source():
         for p in (root / folder).rglob("*.py")
         if "3005.06" in p.read_text(encoding="utf-8")
     ]
-    assert sorted(literal_sites) == ["src/fixed_assets.py", "src/tax_models.py"]
+    assert sorted(literal_sites) == ["src/tax/fixed_assets.py", "src/tax/tax_models.py"]

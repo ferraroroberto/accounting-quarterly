@@ -40,7 +40,7 @@ All fields required for AEAT compliance (Libro de IVA, SII, Modelo 303/347/349):
 
 ## Foreign-currency invoices: EUR resolution
 
-The LLM's own `subtotal_eur`/`iva_amount`/`total_eur` guess for a foreign-currency document is used only as a **cross-check** — the authoritative EUR figure comes from `src.fx_rates.resolve_invoice_amounts`, called right after extraction (`src/invoice_ingest.extract_and_save`, shared by the Invoice OCR tab and `close_quarter.py ocr`), in this order:
+The LLM's own `subtotal_eur`/`iva_amount`/`total_eur` guess for a foreign-currency document is used only as a **cross-check** — the authoritative EUR figure comes from `src.payments.fx_rates.resolve_invoice_amounts`, called right after extraction (`src/invoices/invoice_ingest.extract_and_save`, shared by the Invoice OCR tab and `close_quarter.py ocr`), in this order:
 
 1. **`charged_eur`** — when the document itself states the EUR actually charged to the card (e.g. *"Charged 42.50 EUR using 1 USD = 0.8500 EUR"*), that wins. The OCR prompt extracts it into the `charged_eur` field, left `null` when the document doesn't state it.
 2. Otherwise, **the ECB rate on `invoice_date`** — `original_amount` divided by the daily rate from `fx_rates`, with the fallback and staleness behaviour of [Currency Conversion](../tax/currency-conversion.md).

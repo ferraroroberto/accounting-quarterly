@@ -8,7 +8,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src.database import get_connection, init_db, upsert_filing_status
-from src.tax_engine import get_tax_calendar
+from src.tax.tax_engine import get_tax_calendar
 
 YEAR, QUARTER = 2025, 1
 
@@ -100,7 +100,7 @@ def _calendar_tab() -> None:
 def test_calendar_marks_filed_only_where_no_filing_sheet_exists(db_path, monkeypatch):
     """303/130/349 are filed through the Filing Sheet (frozen snapshot); the calendar button stays for the rest."""
     import app.views.tax_obligations as tab
-    import src.tax_engine as engine
+    import src.tax.tax_engine as engine
 
     monkeypatch.setattr(tab, "_get_conn", lambda: get_connection(db_path))
     monkeypatch.setattr(engine, "load_app_config", lambda: {"tax": {"oss_registered": True}})

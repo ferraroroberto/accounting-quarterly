@@ -4,7 +4,7 @@ Lists every asset (editable grid), adds one by hand, shows the per-year
 depreciation schedule and the period charge the Modelo 130 uses, and keeps the
 VAT capital-goods regularisation register. Assets are also created from an
 expense invoice in the Invoice Ledger tab (``render_register_from_invoice``).
-All logic lives in ``src/fixed_assets.py``.
+All logic lives in ``src/tax/fixed_assets.py``.
 """
 from __future__ import annotations
 
@@ -17,7 +17,8 @@ import streamlit as st
 
 from app.flash import flash, show_flash
 from src.database import get_connection
-from src.fixed_assets import (
+from src.logger import get_logger
+from src.tax.fixed_assets import (
     ASSET_CLASSES,
     DEFAULT_ASSET_CLASS,
     VAT_CAPITAL_GOOD_THRESHOLD_EUR,
@@ -39,8 +40,7 @@ from src.fixed_assets import (
     update_fixed_asset,
     vat_regularisation_register,
 )
-from src.logger import get_logger
-from src.tax_data import load_app_config
+from src.tax.tax_data import load_app_config
 
 log = get_logger(__name__)
 

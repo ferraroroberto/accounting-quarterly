@@ -1,6 +1,6 @@
 """OSS quarterly return and the EU B2C distance-selling threshold watch.
 
-Reads its records through ``src.tax_data``; ``compute_oss_return`` and ``compute_eu_b2c_threshold`` are the public entry points.
+Reads its records through ``src.tax.tax_data``; ``compute_oss_return`` and ``compute_eu_b2c_threshold`` are the public entry points.
 """
 from __future__ import annotations
 
@@ -10,20 +10,20 @@ from functools import partial
 from typing import Optional
 
 from src.logger import get_logger
-from src.tax_data import (
+from src.tax.tax_data import (
     get_vat_amount,
     get_vat_base,
     get_vat_treatment,
     load_classified_for_quarter,
     load_classified_ytd,
 )
-from src.tax_models import (
+from src.tax.tax_models import (
     AuditEntry,
     EUB2CThresholdResult,
     OSSCountryRow,
     OSSReturnResult,
 )
-from src.vat_rules import (
+from src.tax.vat_rules import (
     EU_B2C_THRESHOLD_EUR,
     EU_B2C_TREATMENTS,
     EU_B2C_WARN_RATIO,

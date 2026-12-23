@@ -75,7 +75,7 @@ Stripe API (live charges)
 
 Transaction data is fetched from the Stripe API and stored in the local SQLite database (`data/accounting.db`). On subsequent loads the dashboard reads pre-classified data directly from the database — the classifier only runs when new data is fetched from the API, or when you run `scripts/close_quarter.py reclassify` after a rule change. Non-EUR amounts are converted to EUR using ECB exchange rates, fetched from the Frankfurter API when a date's rate is missing.
 
-Layout: `src/` holds the business logic (no Streamlit), `app/` the Streamlit tabs, `scripts/close_quarter.py` the quarter-close CLI, `tests/` the pytest suite, and `data/` (logs in `data/logs/`) and `tmp/` the git-ignored runtime output. The module-by-module tree is [`docs/project-structure.md`](docs/project-structure.md); the structure diagram is [`docs/architecture.mmd`](docs/architecture.mmd). Where new code goes is in [`docs/layout.md`](docs/layout.md).
+Layout: `src/` holds the business logic (no Streamlit), `app/` the Streamlit tabs, `scripts/close_quarter.py` the quarter-close CLI, `tests/` the pytest suite, and `data/` (logs in `data/logs/`) and `tmp/` the git-ignored runtime output. The module-by-module tree is [`docs/app/project-structure.md`](docs/app/project-structure.md); the structure diagram is [`docs/architecture.mmd`](docs/architecture.mmd). Where new code goes is in [`docs/layout.md`](docs/layout.md).
 
 ---
 
@@ -84,39 +84,39 @@ Layout: `src/` holds the business logic (no Streamlit), `app/` the Streamlit tab
 Each feature has one reference file under `docs/`.
 
 **Dashboard**
-- [`docs/dashboard-tabs.md`](docs/dashboard-tabs.md) — Quarter Report: income summary for a selected quarter, year or custom range (breakdowns, monthly tables, classification status, Excel export).
-- [`docs/dashboard-tabs.md`](docs/dashboard-tabs.md) — Transaction Browser: per-transaction search and filtering, the raw-database inspector, and adding geographic overrides.
-- [`docs/dashboard-tabs.md`](docs/dashboard-tabs.md) — History & Charts: every quarter at once, with a summary table and stacked-area income charts by activity type and region.
+- [`docs/app/dashboard-tabs.md`](docs/app/dashboard-tabs.md) — Quarter Report: income summary for a selected quarter, year or custom range (breakdowns, monthly tables, classification status, Excel export).
+- [`docs/app/dashboard-tabs.md`](docs/app/dashboard-tabs.md) — Transaction Browser: per-transaction search and filtering, the raw-database inspector, and adding geographic overrides.
+- [`docs/app/dashboard-tabs.md`](docs/app/dashboard-tabs.md) — History & Charts: every quarter at once, with a summary table and stacked-area income charts by activity type and region.
 
 **Setup and data**
-- [`docs/project-structure.md`](docs/project-structure.md) — every file and module, what it does and which git-ignored files hold local data.
+- [`docs/app/project-structure.md`](docs/app/project-structure.md) — every file and module, what it does and which git-ignored files hold local data.
 - [`docs/architecture.mmd`](docs/architecture.mmd) — the repo's internal structure (Mermaid).
-- [`docs/database.md`](docs/database.md) — the SQLite tables and what writes each.
-- [`docs/classification.md`](docs/classification.md) — activity and geographic rules, customer VAT-id overrides, the Stripe API key and permissions.
-- [`docs/currency-conversion.md`](docs/currency-conversion.md) — ECB rates, fallback and staleness, auto-backfill.
+- [`docs/app/database.md`](docs/app/database.md) — the SQLite tables and what writes each.
+- [`docs/invoices/classification.md`](docs/invoices/classification.md) — activity and geographic rules, customer VAT-id overrides, the Stripe API key and permissions.
+- [`docs/tax/currency-conversion.md`](docs/tax/currency-conversion.md) — ECB rates, fallback and staleness, auto-backfill.
 
 **Quarter close**
-- [`docs/quarter-close-runbook.md`](docs/quarter-close-runbook.md) — the quarterly close step by step: pre-flight checklist, the `close_quarter.py` pipeline, filing the 303 / 130 / 349 on the AEAT Sede, payment, **Mark filed**, receipt import, archive, and the annual calendar.
-- [`docs/close-quarter-cli.md`](docs/close-quarter-cli.md) — every `close_quarter.py` subcommand and flag, and relinking after the invoice archive is moved.
+- [`docs/quarter-close/quarter-close-runbook.md`](docs/quarter-close/quarter-close-runbook.md) — the quarterly close step by step: pre-flight checklist, the `close_quarter.py` pipeline, filing the 303 / 130 / 349 on the AEAT Sede, payment, **Mark filed**, receipt import, archive, and the annual calendar.
+- [`docs/quarter-close/close-quarter-cli.md`](docs/quarter-close/close-quarter-cli.md) — every `close_quarter.py` subcommand and flag, and relinking after the invoice archive is moved.
 
 **Tax engine**
-- [`docs/tax-conventions.md`](docs/tax-conventions.md) — every tax rule the engine applies, with its legal basis (LIVA / LIRPF / RIRPF articles, AEAT orders), the config key that controls it, and where an external accountant may do it differently.
-- [`docs/tax-obligations.md`](docs/tax-obligations.md) — the Tax Obligations tab: supported models, VAT treatment classification, VAT-inclusive pricing, tax configuration, how invoices feed each model.
-- [`docs/tax-engine-reference.md`](docs/tax-engine-reference.md) — Modelo 303 / 130 / 349 / 390 box models, audit cell names and ledger columns.
-- [`docs/annual-pack.md`](docs/annual-pack.md) — Modelo 390, Modelo 347 purchases, P&L per IAE activity.
-- [`docs/reconciliation.md`](docs/reconciliation.md) — filed-vs-app comparison per box, divergence catalogue, importing AEAT receipts.
-- [`docs/filing-sheet.md`](docs/filing-sheet.md) — values to type into each AEAT form, deadlines, immutable **Mark filed** snapshots.
-- [`docs/filing-state.md`](docs/filing-state.md) — the declared filing state (pending / due / overdue / computed / filed): one derive function, who reads it.
-- [`docs/tax-audit-trail.md`](docs/tax-audit-trail.md) — the per-cell formula, inputs and records behind every figure.
-- [`docs/social-security.md`](docs/social-security.md) — importing RETA cuotas from a bank export into Modelo 130.
+- [`docs/tax/tax-conventions.md`](docs/tax/tax-conventions.md) — every tax rule the engine applies, with its legal basis (LIVA / LIRPF / RIRPF articles, AEAT orders), the config key that controls it, and where an external accountant may do it differently.
+- [`docs/tax/tax-obligations.md`](docs/tax/tax-obligations.md) — the Tax Obligations tab: supported models, VAT treatment classification, VAT-inclusive pricing, tax configuration, how invoices feed each model.
+- [`docs/tax/tax-engine-reference.md`](docs/tax/tax-engine-reference.md) — Modelo 303 / 130 / 349 / 390 box models, audit cell names and ledger columns.
+- [`docs/quarter-close/annual-pack.md`](docs/quarter-close/annual-pack.md) — Modelo 390, Modelo 347 purchases, P&L per IAE activity.
+- [`docs/quarter-close/reconciliation.md`](docs/quarter-close/reconciliation.md) — filed-vs-app comparison per box, divergence catalogue, importing AEAT receipts.
+- [`docs/quarter-close/filing-sheet.md`](docs/quarter-close/filing-sheet.md) — values to type into each AEAT form, deadlines, immutable **Mark filed** snapshots.
+- [`docs/quarter-close/filing-state.md`](docs/quarter-close/filing-state.md) — the declared filing state (pending / due / overdue / computed / filed): one derive function, who reads it.
+- [`docs/tax/tax-audit-trail.md`](docs/tax/tax-audit-trail.md) — the per-cell formula, inputs and records behind every figure.
+- [`docs/tax/social-security.md`](docs/tax/social-security.md) — importing RETA cuotas from a bank export into Modelo 130.
 
 **Invoices**
-- [`docs/invoice-ocr.md`](docs/invoice-ocr.md) — AI extraction through local-llm-hub, extracted fields, EUR resolution for foreign-currency invoices.
-- [`docs/invoice-ledger.md`](docs/invoice-ledger.md) — review and correction with field locks, exchange-rate differences, the Invoice Explorer.
-- [`docs/duplicate-review.md`](docs/duplicate-review.md) — the five duplicate / receipt / out-of-period detectors and how exclusions apply.
-- [`docs/vendor-registry.md`](docs/vendor-registry.md) — `vendors.json`: matching, defaults, applying, spreadsheet import.
-- [`docs/fixed-assets.md`](docs/fixed-assets.md) — depreciation, capital-goods VAT and the regularisation register.
-- [`docs/invoice-upload.md`](docs/invoice-upload.md) — uploading invoice PDFs to the accounting partner API (IntegraLOOP/BILOOP).
+- [`docs/invoices/invoice-ocr.md`](docs/invoices/invoice-ocr.md) — AI extraction through local-llm-hub, extracted fields, EUR resolution for foreign-currency invoices.
+- [`docs/invoices/invoice-ledger.md`](docs/invoices/invoice-ledger.md) — review and correction with field locks, exchange-rate differences, the Invoice Explorer.
+- [`docs/invoices/duplicate-review.md`](docs/invoices/duplicate-review.md) — the five duplicate / receipt / out-of-period detectors and how exclusions apply.
+- [`docs/invoices/vendor-registry.md`](docs/invoices/vendor-registry.md) — `vendors.json`: matching, defaults, applying, spreadsheet import.
+- [`docs/tax/fixed-assets.md`](docs/tax/fixed-assets.md) — depreciation, capital-goods VAT and the regularisation register.
+- [`docs/invoices/invoice-upload.md`](docs/invoices/invoice-upload.md) — uploading invoice PDFs to the accounting partner API (IntegraLOOP/BILOOP).
 
 **Runtime**
-- [`docs/performance-caching.md`](docs/performance-caching.md) — which Streamlit loaders are cached and when to refresh.
+- [`docs/app/performance-caching.md`](docs/app/performance-caching.md) — which Streamlit loaders are cached and when to refresh.

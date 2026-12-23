@@ -433,7 +433,7 @@ def backfill_to_today(
 # Invoice FX resolution: EUR for a foreign-currency invoice comes
 # from the ECB rate on the invoice date — not the LLM's own guess — unless the
 # document states the EUR actually charged, or (income) EUR was actually
-# received. The ECB figure is final (art. 79.Once LIVA); see docs/tax-conventions.md section 6.
+# received. The ECB figure is final (art. 79.Once LIVA); see docs/tax/tax-conventions.md section 6.
 # ---------------------------------------------------------------------------
 
 @dataclass

@@ -47,9 +47,9 @@ On macOS or Linux: `for f in config.json classification_rules.json vendors.json 
 Review these before using the figures:
 
 - `config.json` → `app.invoice_in_dir` and `app.invoice_out_dir`: where the expense and income invoice PDFs are.
-- `config.json` → `tax`: `activity_start_date`, `vat_registered` and `oss_registered` (see [tax-obligations.md](tax-obligations.md)).
-- `classification_rules.json`: the activity and geography rules (see [classification.md](classification.md)).
-- `vendors.json` and `divergences.json` hold sample entries to replace with your own ([vendor-registry.md](vendor-registry.md), [reconciliation.md](reconciliation.md)).
+- `config.json` → `tax`: `activity_start_date`, `vat_registered` and `oss_registered` (see [tax-obligations.md](tax/tax-obligations.md)).
+- `classification_rules.json`: the activity and geography rules (see [classification.md](invoices/classification.md)).
+- `vendors.json` and `divergences.json` hold sample entries to replace with your own ([vendor-registry.md](invoices/vendor-registry.md), [reconciliation.md](quarter-close/reconciliation.md)).
 
 - **Check:** `& .\.venv\Scripts\python.exe -c "from src.config import load_config; from src.rules_engine import load_rules; load_config(); load_rules(); print('ok')"` prints `ok`.
 - **If it fails:** `Config file not found` means the copy did not run from the repository folder. A `JSONDecodeError` names the line of a typing mistake in the file you edited.
@@ -59,9 +59,9 @@ Review these before using the figures:
 The owner opens `.env` and types the values.
 
 - `STRIPE_API_KEY` (needed to fetch payments): a restricted key with **Read charges**, from <https://dashboard.stripe.com/apikeys>.
-- `ACCOUNTING_*` (optional): only to upload invoices to the accounting partner, which issues them ([invoice-upload.md](invoice-upload.md)). Leave the sample values if you do not use it.
+- `ACCOUNTING_*` (optional): only to upload invoices to the accounting partner, which issues them ([invoice-upload.md](invoices/invoice-upload.md)). Leave the sample values if you do not use it.
 
-Invoice OCR needs no key: it calls a local-llm-hub on `http://127.0.0.1:8000`, which is a separate program ([invoice-ocr.md](invoice-ocr.md)). The rest of the app works without it.
+Invoice OCR needs no key: it calls a local-llm-hub on `http://127.0.0.1:8000`, which is a separate program ([invoice-ocr.md](invoices/invoice-ocr.md)). The rest of the app works without it.
 
 - **Check:** `Select-String -Path .env -Pattern '^STRIPE_API_KEY=(sk|rk)_(live|test)_[A-Za-z0-9]' -Quiet` prints `True`, without showing the key.
 - **If it fails:** it prints nothing or `False`: the line is missing or still holds the sample `...`. Without a key the dashboard opens, but a Stripe fetch reports an error.
@@ -82,7 +82,7 @@ Streamlit listens on every network interface and the app has no sign-in, so othe
 ## Next
 
 - How the app works behind the screens: [quick-reference.md](quick-reference.md).
-- Close a quarter: [quarter-close-runbook.md](quarter-close-runbook.md).
+- Close a quarter: [quarter-close-runbook.md](quarter-close/quarter-close-runbook.md).
 - Update: stop the app, run `git pull`, run the `pip install` line of step 2, start it again. Your configuration, `.env` and data are git-ignored, so an update leaves them in place.
 - Move to another computer: follow this page there, then copy over the files listed under "Where state lives" in [quick-reference.md](quick-reference.md).
 

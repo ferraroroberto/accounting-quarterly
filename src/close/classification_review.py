@@ -10,8 +10,11 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from src.classifier import eur_default_foreign_warning, validate_classifications
-from src.models import ClassifiedPayment
+from src.classify.classifier import (
+    eur_default_foreign_warning,
+    validate_classifications,
+)
+from src.core.models import ClassifiedPayment
 from src.returns.oss_return import compute_eu_b2c_threshold
 
 DEFAULT_GEO_RULES = {"eur_default", "eur_newsletter_default", "non_eur_default"}

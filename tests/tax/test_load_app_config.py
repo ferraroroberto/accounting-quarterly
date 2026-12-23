@@ -4,8 +4,8 @@ import json
 import pytest
 
 import src.config as config_mod
-from src._json_store import JsonCache
-from src.tax_data import load_app_config
+from src.storage._json_store import JsonCache
+from src.tax.tax_data import load_app_config
 
 
 def _cache_for(path):

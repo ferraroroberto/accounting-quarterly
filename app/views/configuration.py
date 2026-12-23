@@ -14,10 +14,10 @@ ROOT = Path(__file__).parent.parent.parent
 
 from app.data_loader import invalidate_cache
 from app.flash import flash, show_flash
+from src.classify.rules_engine import load_rules, save_rules
 from src.config import load_config, reload_config, save_config, save_stripe_api_key
-from src.exceptions import ConfigError
-from src.rules_engine import load_rules, save_rules
-from src.stripe_client import check_permissions, test_connection
+from src.core.exceptions import ConfigError
+from src.payments.stripe_client import check_permissions, test_connection
 
 
 def _render_classification_rules(rules: dict) -> None:

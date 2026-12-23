@@ -23,7 +23,6 @@ from pathlib import Path
 from typing import Optional
 
 from src.logger import get_logger
-from src.pl_by_activity import ACTIVITY_LABELS, PLByActivity, compute_pl_by_activity
 from src.returns.modelo_347 import (
     Modelo347PurchasesResult,
     compute_modelo_347,
@@ -31,8 +30,9 @@ from src.returns.modelo_347 import (
 )
 from src.returns.modelo_390 import MODELO390_LABELS, Modelo390Result, compute_modelo_390
 from src.storage.runtime_files import make_dirs, save_text
-from src.tax_data import load_app_config
-from src.tax_models import Modelo347Result
+from src.tax.pl_by_activity import ACTIVITY_LABELS, PLByActivity, compute_pl_by_activity
+from src.tax.tax_data import load_app_config
+from src.tax.tax_models import Modelo347Result
 
 log = get_logger(__name__)
 

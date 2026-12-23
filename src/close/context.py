@@ -8,12 +8,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
+from src.core.models import ClassifiedPayment
+from src.core.periods import quarter_datetime_bounds, quarter_iso_bounds
 from src.database import get_connection, load_classified_payments
 from src.invoice_dedupe import SWEEP_ROOT
-from src.models import ClassifiedPayment
-from src.periods import quarter_datetime_bounds, quarter_iso_bounds
 from src.storage.runtime_files import make_dirs, save_text
-from src.tax_data import load_app_config
+from src.tax.tax_data import load_app_config
 
 ROOT = Path(__file__).parent.parent.parent
 DEFAULT_OUT_ROOT = SWEEP_ROOT  # single source: src/invoice_dedupe.py

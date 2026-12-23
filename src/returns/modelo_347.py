@@ -30,12 +30,12 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Optional
 
-from src.declared_reports import apply_frozen_amounts
 from src.logger import get_logger
-from src.tax_codes import normalize_vat_id
-from src.tax_data import clamp_start
-from src.tax_models import THRESHOLD_347_EUR as THRESHOLD_EUR
-from src.tax_models import AuditEntry, Modelo347Result, Modelo347Row
+from src.payments.declared_reports import apply_frozen_amounts
+from src.tax.tax_codes import normalize_vat_id
+from src.tax.tax_data import clamp_start
+from src.tax.tax_models import THRESHOLD_347_EUR as THRESHOLD_EUR
+from src.tax.tax_models import AuditEntry, Modelo347Result, Modelo347Row
 from src.vendor_registry import expense_vendor_identity
 
 log = get_logger(__name__)
@@ -245,7 +245,7 @@ def _accumulate_347(rows: list[dict], inv_rows: list) -> dict[str, dict]:
     # VAT-inclusive on both sides: Stripe rows are already VAT-inclusive (see
     # README, "VAT-inclusive pricing"), invoices contribute base + cuota.
     # Deliberately NOT ``total_eur`` — that column is subtotal + IVA − IRPF
-    # (``src/invoice_ocr.py``), and the IRPF retención is a withholding on
+    # (``src/invoices/invoice_ocr.py``), and the IRPF retención is a withholding on
     # payment, not a reduction of the operation's amount.
     by_counterparty: dict[str, dict] = {}
     for row in rows:

@@ -7,7 +7,7 @@ description: Guided quarterly close for the accounting dashboard — sweep and O
 
 **Goal:** walk the user through closing an accounting quarter, reusing the
 deterministic helper at `scripts/close_quarter.py` (logic in
-`src/close_pipeline.py`) for every mechanical step, and pausing for the
+`src/close/close_pipeline.py`) for every mechanical step, and pausing for the
 user's judgement where it is actually needed. Never do a mechanical step by
 hand (inline Python, manually editing `classification_rules.json`, SQL on the
 DB) when the script already has a subcommand for it — the point of this skill

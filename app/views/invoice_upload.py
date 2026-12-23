@@ -8,15 +8,15 @@ import pandas as pd
 import streamlit as st
 
 from app.flash import flash, show_flash
-from src.accounting_api_client import (
+from src.config import load_config
+from src.database import get_uploaded_files, record_upload
+from src.invoices.invoice_scanner import resolve_invoice_dir, scan_invoice_pdfs
+from src.logger import get_logger
+from src.payments.accounting_api_client import (
     AccountingAPIClient,
     AccountingAPIError,
     load_accounting_api_config,
 )
-from src.config import load_config
-from src.database import get_uploaded_files, record_upload
-from src.invoice_scanner import resolve_invoice_dir, scan_invoice_pdfs
-from src.logger import get_logger
 from src.storage.runtime_files import make_dirs
 
 log = get_logger(__name__)

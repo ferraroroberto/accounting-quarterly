@@ -1,6 +1,6 @@
 """Modelo 130 (quarterly IRPF instalment): AEAT box model, box 13 reduction and negative carry.
 
-Reads its records through ``src.tax_data``; ``compute_modelo_130`` is the public entry point.
+Reads its records through ``src.tax.tax_data``; ``compute_modelo_130`` is the public entry point.
 """
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Optional
 
-from src.fixed_assets import (
+from src.core.periods import quarter_iso_bounds
+from src.logger import get_logger
+from src.tax.fixed_assets import (
     DepreciationResult,
     depreciation_for_period,
 )
-from src.logger import get_logger
-from src.periods import quarter_iso_bounds
-from src.tax_data import (
+from src.tax.tax_data import (
     activity_start_note,
     get_tax_entries_total,
     get_vat_base,
@@ -32,7 +32,7 @@ from src.tax_data import (
     split_capital_invoices,
     tax_settings,
 )
-from src.tax_models import MODELO130_BOX_FIELDS, AuditEntry, Modelo130Result
+from src.tax.tax_models import MODELO130_BOX_FIELDS, AuditEntry, Modelo130Result
 
 log = get_logger(__name__)
 

@@ -9,8 +9,8 @@ ROOT = Path(__file__).parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src import payments_loader  # noqa: E402
-from src.models import Payment  # noqa: E402
+from src.core.models import Payment  # noqa: E402
+from src.payments import payments_loader  # noqa: E402
 
 
 def _payment(currency: str) -> Payment:

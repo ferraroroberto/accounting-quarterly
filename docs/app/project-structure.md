@@ -13,21 +13,11 @@
 ├── requirements.txt
 ├── launch_app.bat                 # Windows launch shortcut
 ├── scripts/
-│   ├── close_quarter.py           # Quarter-close CLI over src/close_pipeline.py (see [close-quarter-cli.md](../quarter-close/close-quarter-cli.md))
+│   ├── close_quarter.py           # Quarter-close CLI over src/close/close_pipeline.py (see [close-quarter-cli.md](../quarter-close/close-quarter-cli.md))
 │   ├── clean_invoice_activity_type.py  # One-off: NULL the non-activity values old rows hold in invoices.activity_type (dry run by default, --apply writes)
 │   ├── verify-before-ship.ps1     # Pre-ship gate: byte-compile, static ratchet, comment ratchet (comments, docstrings, history phrases), conventions ratchet, docs ratchet, structure ratchet, instruction ratchet, doc-refs ratchet, dead-code ratchet, request budget ratchet, personal data ratchet, start here ratchet, pytest
 ├── src/                           # Core business logic
-│   ├── models.py                  # Pydantic data models (Payment, ClassifiedPayment, ...)
-│   ├── _json_store.py             # Shared cached-JSON store backing config.py and rules_engine.py
 │   ├── config.py                  # Load/save config.json
-│   ├── rules_engine.py            # Load/save classification_rules.json
-│   ├── classifier.py              # Activity, geographic and VAT classification (+ eur_default foreign-customer warning)
-│   ├── reclassify.py              # Re-run the classifier over stored transactions, logging every change
-│   ├── declared_reports.py        # Frozen (declared) Stripe reports: immutable per-transaction EUR amounts
-│   ├── aggregator.py              # Monthly/quarterly aggregations and totals
-│   ├── excel_exporter.py          # Multi-sheet Excel report generation
-│   ├── stripe_client.py           # Stripe API wrapper (charges, fees, card country)
-│   ├── fx_rates.py                # FX rate fetching (ECB/Frankfurter), storage, conversion
 │   ├── database/                  # SQLite operations; __init__ re-exports every name, so `from src.database import ...` works
 │   │   ├── connection.py        # get_connection and the default database path
 │   │   ├── schema.py            # Table definitions, migrations, backfills, init_db
@@ -36,13 +26,7 @@
 │   │   └── tax.py               # Tax entries, filing status, versioned snapshots, audit log
 │   ├── storage/                   # Guarded writers for caller-named runtime paths
 │   │   └── runtime_files.py     # make_dirs, save_text, copy_file, connect_sqlite, backup_sqlite; refuse a code-folder path
-│   ├── social_security.py         # SS cuota import from bank exports + DB query helpers
 │   ├── invoice_dedupe.py          # Duplicate/receipt/out-of-period detection + exclusion
-│   ├── periods.py                 # Quarter start/end bounds (date, ISO string, datetime) shared by the engine, dedupe, close and UI
-│   ├── tax_models.py              # Dataclasses for Modelo303, Modelo130, OSS, 347, 349 results + AuditEntry
-│   ├── tax_codes.py               # EU country / VAT prefixes, Spanish NIF → geography, tax_treatment values and legacy mapping
-│   ├── tax_data.py                # Shared by every tax model: config plumbing, record loaders, activity-start floor, per-row VAT figures
-│   ├── vat_rules.py               # Single source of truth: activity×geo VAT matrix, OSS rates, base extraction
 │   ├── returns/                   # Tax-return engines, one module per model
 │   │   ├── modelo_303.py          # Modelo 303 (AEAT boxes, pro-rata, credit chain)
 │   │   ├── modelo_130.py          # Modelo 130 (AEAT boxes, box 13 reduction, negative carry)
@@ -51,28 +35,52 @@
 │   │   ├── modelo_390.py          # Modelo 390 engine from the four 303 results (aeat_boxes, pro-rata, volume)
 │   │   ├── filing_state.py        # Declared filing state: FilingState + derive_filing_state (calendar, vendor guard)
 │   │   └── modelo_347.py          # Modelo 347: sales side (Stripe + issued invoices) and purchases side (Spanish vendors > €3,005.06, exclusions)
-│   ├── tax_engine.py              # Tax calendar and snapshot persistence; re-exports each model's compute_* function
-│   ├── tax_snapshot_codec.py      # Serialize/deserialize tax engine results for SQLite snapshot storage
-│   ├── filed_reference.py         # Filed-return loader: imported AEAT receipts first, validation.yaml fallback
-│   ├── reconciliation.py          # Box-by-box filed-vs-app reconciliation, divergence catalogue, markdown export
-│   ├── pl_by_activity.py          # P&L per IAE activity (826/861/751) tied to the Q4 Modelo 130
 │   ├── annual_pack.py             # Annual pack: 390 + 347 + P&L, markdown/CSV export + CLI
 │   ├── filed_returns.py           # Import filed AEAT receipt PDFs (303/130/349/390) as reference data + CLI
-│   ├── fixed_assets.py            # Fixed assets: simplified-table depreciation, VAT capital goods (303 30/31), regularisation
-│   ├── accounting_api_client.py   # IntegraLOOP/BILOOP Accounting API client
-│   ├── invoice_ocr.py             # PDF extraction for Spanish accounting (local-llm-hub only)
-│   ├── invoice_ingest.py          # OCR → FX → vendor registry → DB save path (OCR tab + close_quarter.py ocr)
-│   ├── close_pipeline.py          # Quarter-close pipeline steps (sweep … gestor pack), each idempotent, and run_all
 │   ├── close/                     # Quarter-close building blocks behind close_pipeline.py
 │   │   ├── context.py             # StepResult, CloseContext and the shared file/quarter helpers
 │   │   ├── classification_review.py  # The Stripe classification review shared by the stripe step and stripe-fetch
 │   │   └── gestor_pack.py         # Stripe report (+ freeze, freeze-sent) and the gestor pack
-│   ├── relink.py                  # Re-point invoice records after PDFs move/rename (move record, then content hash)
-│   ├── filing_sheet.py            # Filing sheet (AEAT form order, credit chain, deadlines) + immutable "mark filed"
-│   ├── tax_deadlines.py           # Filing / direct-debit deadlines + business-day rules, shared by the filing sheet and the Obligations calendar
 │   ├── vendor_registry.py         # Vendor registry: match invoices to vendors, apply tax defaults, xlsx seed/import (CLI)
 │   ├── logger.py                  # Module loggers; one shared rotating file handler on the root logger
-│   └── exceptions.py              # Custom exception classes
+│   ├── tax/
+│   │   ├── tax_codes.py               # EU country / VAT prefixes, Spanish NIF → geography, tax_treatment values and legacy mapping
+│   │   ├── tax_data.py                # Shared by every tax model: config plumbing, record loaders, activity-start floor, per-row VAT figures
+│   │   ├── tax_deadlines.py           # Filing / direct-debit deadlines + business-day rules, shared by the filing sheet and the Obligations calendar
+│   │   ├── tax_engine.py              # Tax calendar and snapshot persistence; re-exports each model's compute_* function
+│   │   ├── tax_models.py              # Dataclasses for Modelo303, Modelo130, OSS, 347, 349 results + AuditEntry
+│   │   ├── tax_snapshot_codec.py      # Serialize/deserialize tax engine results for SQLite snapshot storage
+│   │   ├── vat_rules.py               # Single source of truth: activity×geo VAT matrix, OSS rates, base extraction
+│   │   ├── fixed_assets.py            # Fixed assets: simplified-table depreciation, VAT capital goods (303 30/31), regularisation
+│   │   ├── social_security.py         # SS cuota import from bank exports + DB query helpers
+│   │   └── pl_by_activity.py          # P&L per IAE activity (826/861/751) tied to the Q4 Modelo 130
+│   ├── invoices/
+│   │   ├── invoice_ingest.py          # OCR → FX → vendor registry → DB save path (OCR tab + close_quarter.py ocr)
+│   │   ├── invoice_ocr.py             # PDF extraction for Spanish accounting (local-llm-hub only)
+│   │   └── relink.py                  # Re-point invoice records after PDFs move/rename (move record, then content hash)
+│   ├── payments/
+│   │   ├── stripe_client.py           # Stripe API wrapper (charges, fees, card country)
+│   │   ├── fx_rates.py                # FX rate fetching (ECB/Frankfurter), storage, conversion
+│   │   ├── declared_reports.py        # Frozen (declared) Stripe reports: immutable per-transaction EUR amounts
+│   │   ├── accounting_api_client.py   # IntegraLOOP/BILOOP Accounting API client
+│   │   ├── aggregator.py              # Monthly/quarterly aggregations and totals
+│   │   └── excel_exporter.py          # Multi-sheet Excel report generation
+│   ├── classify/
+│   │   ├── classifier.py              # Activity, geographic and VAT classification (+ eur_default foreign-customer warning)
+│   │   ├── rules_engine.py            # Load/save classification_rules.json
+│   │   └── reclassify.py              # Re-run the classifier over stored transactions, logging every change
+│   ├── filing/
+│   │   ├── filed_reference.py         # Filed-return loader: imported AEAT receipts first, validation.yaml fallback
+│   │   ├── filing_sheet.py            # Filing sheet (AEAT form order, credit chain, deadlines) + immutable "mark filed"
+│   │   └── reconciliation.py          # Box-by-box filed-vs-app reconciliation, divergence catalogue, markdown export
+│   ├── core/
+│   │   ├── models.py                  # Pydantic data models (Payment, ClassifiedPayment, ...)
+│   │   ├── periods.py                 # Quarter start/end bounds (date, ISO string, datetime) shared by the engine, dedupe, close and UI
+│   │   └── exceptions.py              # Custom exception classes
+│   ├── close/
+│   │   └── close_pipeline.py          # Quarter-close pipeline steps (sweep … gestor pack), each idempotent, and run_all
+│   └── storage/
+│       └── _json_store.py             # Shared cached-JSON store backing config.py and rules_engine.py
 ├── app/                           # Streamlit dashboard
 │   ├── streamlit_app.py           # Entry point: welcome page and horizontal tabs
 │   ├── data_loader.py             # First data year and the cache reset for the tabs

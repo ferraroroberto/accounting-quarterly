@@ -1,6 +1,6 @@
 """Modelo 349 (intra-EU operations recapitulative statement).
 
-Reads its records through ``src.tax_data``; ``compute_modelo_349`` is the public entry point.
+Reads its records through ``src.tax.tax_data``; ``compute_modelo_349`` is the public entry point.
 """
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import sqlite3
 from functools import partial
 from typing import Optional
 
-from src.periods import quarter_iso_bounds
-from src.tax_data import (
+from src.core.periods import quarter_iso_bounds
+from src.tax.tax_data import (
     clamp_start,
     get_vat_base,
     get_vat_treatment,
@@ -18,14 +18,14 @@ from src.tax_data import (
     load_classified_for_quarter,
     load_income_invoices_for_quarter,
 )
-from src.tax_models import AuditEntry, Modelo349Result, Modelo349Row
+from src.tax.tax_models import AuditEntry, Modelo349Result, Modelo349Row
 
 
 def _collect_349_operators(
     year: int, quarter: int, db_conn: sqlite3.Connection, config: Optional[dict],
 ) -> dict[tuple[str, str], dict]:
     """Per-operator buckets (key I acquisitions, key S sales) keyed by (key, VAT id or ?name)."""
-    from src.tax_codes import normalize_vat_id
+    from src.tax.tax_codes import normalize_vat_id
     from src.vendor_registry import expense_vendor_identity, load_registry
 
     ops: dict[tuple[str, str], dict] = {}   # (key, VAT id or "?name") -> bucket
@@ -122,7 +122,7 @@ def compute_modelo_349(
     without a VAT id cannot be declared and are listed in ``unidentified``.
     ``config`` drives the Stripe VAT-treatment derivation.
     """
-    from src.tax_codes import EU_VAT_PREFIXES
+    from src.tax.tax_codes import EU_VAT_PREFIXES
 
     result = Modelo349Result(year=year, quarter=quarter)
     ops = _collect_349_operators(year, quarter, db_conn, config)

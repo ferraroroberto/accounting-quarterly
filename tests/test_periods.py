@@ -5,7 +5,11 @@ from datetime import date, datetime
 
 import pytest
 
-from src.periods import quarter_date_bounds, quarter_datetime_bounds, quarter_iso_bounds
+from src.core.periods import (
+    quarter_date_bounds,
+    quarter_datetime_bounds,
+    quarter_iso_bounds,
+)
 
 
 @pytest.mark.parametrize("year, quarter, start, end", [

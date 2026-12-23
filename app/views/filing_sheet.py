@@ -4,7 +4,7 @@ Per quarter: the stored 303 / 130 / 349 snapshots as boxes in form order,
 each value in a copyable code block (formatted as the Sede form expects), the
 303 credit chain, the 349 operators and the deadlines. "Mark filed" freezes
 the snapshot as an immutable FILED version. All logic lives in
-``src/filing_sheet.py``; this module only renders.
+``src/filing/filing_sheet.py``; this module only renders.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import streamlit as st
 
 from app.year_picker import year_input
 from src.database import get_connection
-from src.filing_sheet import (
+from src.filing.filing_sheet import (
     SOURCES,
     FilingSheet,
     ModelSheet,

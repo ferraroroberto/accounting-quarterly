@@ -7,10 +7,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
+from src.core.models import ClassifiedPayment, Payment
 from src.database.connection import get_connection
 from src.database.schema import _ensure_transactions_schema, _get_table_columns
 from src.logger import get_logger
-from src.models import ClassifiedPayment, Payment
 
 log = get_logger(__name__)
 
@@ -115,9 +115,9 @@ def upsert_classified(payments: list[ClassifiedPayment],
     """Update classification columns for already-stored transactions.
 
     Also writes ``buyer_vat_id`` (the customer's EU VAT id, resolved by
-    ``src.classifier.customer_vat_id``) so the
+    ``src.classify.classifier.customer_vat_id``) so the
     tax engine's on-the-fly ``vat_treatment`` derivation and Modelo 349 key S
-    grouping (``src.tax_data.load_classified_for_quarter``) can read it
+    grouping (``src.tax.tax_data.load_classified_for_quarter``) can read it
     straight from the ``transactions`` table.
     """
     conn = get_connection(db_path)

@@ -4,6 +4,7 @@ from datetime import datetime
 
 import pytest
 
+from src.core.models import ClassifiedPayment, Payment
 from src.database import (
     get_connection,
     get_transaction_count_db,
@@ -15,8 +16,7 @@ from src.database import (
     upsert_classified,
     upsert_payments,
 )
-from src.models import ClassifiedPayment, Payment
-from src.tax_snapshot_codec import decode_snapshot
+from src.tax.tax_snapshot_codec import decode_snapshot
 
 
 class TestDatabase:

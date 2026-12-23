@@ -10,16 +10,19 @@ import streamlit as st
 from app.data_loader import first_data_year
 from app.excel_download import render_excel_download
 from app.year_picker import year_choices
-from src.aggregator import (
+from src.classify.classifier import (
+    eur_default_foreign_warning,
+    validate_classifications,
+)
+from src.core.periods import quarter_datetime_bounds
+from src.payments.aggregator import (
     build_monthly_table,
     calculate_grand_totals,
     calculate_regional_totals,
     get_transaction_count,
 )
-from src.classifier import eur_default_foreign_warning, validate_classifications
-from src.excel_exporter import generate_report_filename
-from src.payments_loader import get_classified_for_period
-from src.periods import quarter_datetime_bounds
+from src.payments.excel_exporter import generate_report_filename
+from src.payments.payments_loader import get_classified_for_period
 
 
 @dataclass

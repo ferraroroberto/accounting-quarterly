@@ -1,6 +1,6 @@
 """Modelo 303 (quarterly VAT): AEAT box model, pro-rata and credit chain.
 
-Reads its records through ``src.tax_data`` and the tax-code derivations in ``src.tax_codes``;
+Reads its records through ``src.tax.tax_data`` and the tax-code derivations in ``src.tax.tax_codes``;
 ``compute_modelo_303`` is the public entry point.
 """
 from __future__ import annotations
@@ -13,9 +13,9 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Optional
 
+from src.core.periods import quarter_iso_bounds
 from src.logger import get_logger
-from src.periods import quarter_iso_bounds
-from src.tax_data import (
+from src.tax.tax_data import (
     activity_start_date,
     activity_start_note,
     classified_quarter_end,
@@ -31,8 +31,8 @@ from src.tax_data import (
     oss_country_code,
     tax_settings,
 )
-from src.tax_models import RIGHT_TO_DEDUCT_FIELDS, AuditEntry, Modelo303Result
-from src.vat_rules import IVA_ES_RATE, SPANISH_21_TREATMENTS
+from src.tax.tax_models import RIGHT_TO_DEDUCT_FIELDS, AuditEntry, Modelo303Result
+from src.tax.vat_rules import IVA_ES_RATE, SPANISH_21_TREATMENTS
 
 log = get_logger(__name__)
 
@@ -331,7 +331,7 @@ def _place_domestic_remainder(inv: dict, rec: dict, base: float, iva: float, pct
 def _collect_303_expense_invoices(year: int, quarter: int, conn: sqlite3.Connection,
                                   config: Optional[dict], col: _Collected303) -> None:
     """Deductible VAT and reverse-charge accruals from the quarter's expense invoices."""
-    from src.fixed_assets import load_fixed_assets
+    from src.tax.fixed_assets import load_fixed_assets
 
     quarter_start = quarter_iso_bounds(year, quarter)[0]
 
@@ -455,7 +455,7 @@ def _collect_303_manual_iva(year: int, quarter: int, conn: sqlite3.Connection,
 def _collect_303_purchases(year: int, quarter: int, conn: sqlite3.Connection,
                            config: Optional[dict], col: _Collected303) -> None:
     """Reverse-charge accruals and deductible VAT (at 100%, before pro-rata)."""
-    from src.fixed_assets import capital_goods_vat_for_period
+    from src.tax.fixed_assets import capital_goods_vat_for_period
 
     _collect_303_expense_invoices(year, quarter, conn, config, col)
     if col.records["c40_base"]:
@@ -624,7 +624,7 @@ def _q4_regularisations(
 ) -> tuple[float, list[dict]]:
     """Q4 boxes 43 (capital-goods regularisation) and 44 (pro-rata); returns the year's full
     deductible VAT and the regularisation rows for the audit."""
-    from src.fixed_assets import vat_regularisation_for_year
+    from src.tax.fixed_assets import vat_regularisation_for_year
 
     year_full_deductible = 0.0
     # Box 43: arts. 107-109 LIVA capital-goods regularisation (years 2-5).

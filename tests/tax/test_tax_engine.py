@@ -1,4 +1,4 @@
-"""Unit tests for src/tax_engine.py and related tax classification."""
+"""Unit tests for src/tax/tax_engine.py and related tax classification."""
 from __future__ import annotations
 
 import sqlite3
@@ -15,8 +15,8 @@ from src.returns.modelo_303 import compute_modelo_303
 from src.returns.modelo_347 import compute_modelo_347
 from src.returns.modelo_349 import compute_modelo_349
 from src.returns.oss_return import compute_oss_return
-from src.tax_engine import compute_and_persist_tax_snapshots
-from src.tax_snapshot_codec import decode_snapshot
+from src.tax.tax_engine import compute_and_persist_tax_snapshots
+from src.tax.tax_snapshot_codec import decode_snapshot
 
 # ---------------------------------------------------------------------------
 # Helpers

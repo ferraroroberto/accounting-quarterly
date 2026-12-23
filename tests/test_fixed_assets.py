@@ -24,7 +24,8 @@ from src.database import (  # noqa: E402
     update_invoice_fields,
     upsert_invoice,
 )
-from src.fixed_assets import (  # noqa: E402
+from src.returns.modelo_130 import compute_modelo_130  # noqa: E402
+from src.tax.fixed_assets import (  # noqa: E402
     ASSET_CLASSES,
     FixedAsset,
     add_fixed_asset,
@@ -46,7 +47,6 @@ from src.fixed_assets import (  # noqa: E402
     update_fixed_asset,
     vat_regularisation_register,
 )
-from src.returns.modelo_130 import compute_modelo_130  # noqa: E402
 
 QUARTERLY = {"assets": {"posting_mode": "quarterly"}}
 

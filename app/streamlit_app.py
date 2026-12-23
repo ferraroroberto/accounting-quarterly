@@ -14,13 +14,13 @@ from src.database import (
     get_transaction_count_db,
     init_db,
 )
-from src.fx_rates import (
+from src.payments.fx_rates import (
     backfill_to_today,
     get_latest_fx_sync_at,
     get_rate_count,
     init_fx_table,
 )
-from src.social_security import get_ss_count
+from src.tax.social_security import get_ss_count
 
 # ── One-shot startup initialisation ─────────────────────────────────────────
 # Streamlit re-executes the whole script on every widget interaction. Without

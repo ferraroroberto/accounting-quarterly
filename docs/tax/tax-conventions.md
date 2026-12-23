@@ -37,7 +37,7 @@ Abbreviations: **LIVA** Ley 37/1992 del IVA · **RIVA** RD 1624/1992 · **LIRPF*
 
 ## 2. Output VAT (sales)
 
-The treatment of a Stripe charge is derived from activity × geography × customer VAT id by `src/vat_rules.py`; issued invoices carry their own `tax_treatment` (`ES_21`, `EU_B2C_ES21`, `EU_B2B`, `NON_EU_NOT_SUBJECT`, `EXEMPT_TEACHING`).
+The treatment of a Stripe charge is derived from activity × geography × customer VAT id by `src/tax/vat_rules.py`; issued invoices carry their own `tax_treatment` (`ES_21`, `EU_B2C_ES21`, `EU_B2B`, `NON_EU_NOT_SUBJECT`, `EXEMPT_TEACHING`).
 
 ### 2.1 Spanish customers: 21% (boxes 01–09)
 
@@ -277,7 +277,7 @@ None of them changes the result; all of them count in the pro-rata numerator.
 
 ## 11. Filing and direct-debit deadlines
 
-**Rule.** `src/tax_deadlines.py` (used by the filing sheet and the Obligations calendar alike) computes, per quarter:
+**Rule.** `src/tax/tax_deadlines.py` (used by the filing sheet and the Obligations calendar alike) computes, per quarter:
 - **Filing** of the 303, 130 and 349: 1–20 of the month after the quarter; Q4: 1–30 January; moved to the next business day on a weekend or holiday.
 - **Direct debit** (303 and 130 only; the 349 has no payment): the latest day leaving at least three business days or five calendar days before the end of the filing period, moved back to a business day. That is the 15th for a 20th, and 27 January for 30 January 2026.
 - The Obligations calendar shows the same last filing day for these three, and moves the OSS return (last day of the month after the quarter) and the annual 390 and 347 to the next business day the same way.

@@ -33,7 +33,7 @@ Precedence: an unrecognised value gives `UNKNOWN`; then a newer draft over a fil
 
 | Reader | What it observes | What it uses |
 |---|---|---|
-| `get_tax_calendar` (`src/tax_engine.py`) | the status row and the deadline | the state as the row's status; the Tax Obligations tab colours it |
+| `get_tax_calendar` (`src/tax/tax_engine.py`) | the status row and the deadline | the state as the row's status; the Tax Obligations tab colours it |
 | `filed_snapshot_periods` (`src/database/tax.py`), used by `close_pipeline.step_vendors` and `vendor_registry.apply_vendor_registry` | the latest snapshot of each model and period | `state.is_filed` (`FILED` and `FILED_WITH_NEWER_DRAFT`) |
 
 The vendor guard keeps its scope: any `FILED` snapshot of any model locks its quarter, and an annual snapshot covers the year's four quarters. A filing recorded only in `tax_filing_status` (OSS, 347, 390) does not lock. Widening it is a separate decision.

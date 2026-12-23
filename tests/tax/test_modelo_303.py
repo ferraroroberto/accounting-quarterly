@@ -8,9 +8,9 @@ import pytest
 
 from src.database import add_tax_entry, init_db
 from src.filed_returns import FiledReturn, store_filed_return
-from src.fixed_assets import FixedAsset, add_fixed_asset
 from src.returns.modelo_303 import compute_modelo_303, prorrata_pct
-from src.tax_snapshot_codec import decode_snapshot, encode_snapshot
+from src.tax.fixed_assets import FixedAsset, add_fixed_asset
+from src.tax.tax_snapshot_codec import decode_snapshot, encode_snapshot
 
 # Box keys agreed with the reconciliation view (#100).
 CONTRACT_BOXES = (
@@ -153,7 +153,7 @@ class TestGoldenQuarter:
         assert set(CONTRACT_BOXES) <= set(boxes)
         assert boxes["09"] == pytest.approx(241.50) and boxes["110"] == pytest.approx(80.0)
         cells = {a.cell for a in result.audit}
-        from src.tax_models import MODELO303_BOX_FIELDS
+        from src.tax.tax_models import MODELO303_BOX_FIELDS
         assert set(MODELO303_BOX_FIELDS.values()) <= cells
 
 
@@ -563,7 +563,7 @@ def test_prorrata_numerator_and_rate_table_have_one_owner():
     from dataclasses import fields
 
     from src.returns import modelo_303, modelo_390
-    from src.tax_models import RIGHT_TO_DEDUCT_FIELDS, Modelo303Result
+    from src.tax.tax_models import RIGHT_TO_DEDUCT_FIELDS, Modelo303Result
 
     assert set(RIGHT_TO_DEDUCT_FIELDS) <= {f.name for f in fields(Modelo303Result)}
 
@@ -582,9 +582,9 @@ def test_prorrata_numerator_and_rate_table_have_one_owner():
 
 def test_every_eu_member_state_has_an_oss_rate_and_unknown_codes_fail():
     """The OSS destination-rate table covers tax_codes.EU_COUNTRY_CODES; a missing code is an error."""
-    from src.tax_codes import EU_COUNTRY_CODES
-    from src.tax_models import OSS_RATES
-    from src.vat_rules import oss_rate
+    from src.tax.tax_codes import EU_COUNTRY_CODES
+    from src.tax.tax_models import OSS_RATES
+    from src.tax.vat_rules import oss_rate
 
     assert set(OSS_RATES) == set(EU_COUNTRY_CODES)
     assert oss_rate("fi") == 0.255

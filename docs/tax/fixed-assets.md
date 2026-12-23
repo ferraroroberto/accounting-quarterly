@@ -1,6 +1,6 @@
 # Fixed Assets
 
-Durable purchases are depreciated instead of expensed (`src/fixed_assets.py`, **Fixed Assets** tab).
+Durable purchases are depreciated instead of expensed (`src/tax/fixed_assets.py`, **Fixed Assets** tab).
 
 **Creating assets.** In the **Invoice Ledger** tab, pick an expense invoice and open **Register as fixed asset**: the form is prefilled from the invoice (base, VAT, invoice date, IRPF/VAT business-use %, class) and saving flags the invoice `is_capital_asset`, so the Modelo 130 stops expensing it. One asset row is one unit — an invoice with several units gets one asset per unit. Assets can also be added by hand in the Fixed Assets tab, and edited in its grid (changing the class resets the coefficient to the class maximum). Deleting the last asset of an invoice unflags the invoice.
 

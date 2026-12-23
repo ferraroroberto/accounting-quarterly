@@ -15,7 +15,7 @@ ROOT = Path(__file__).parent.parent.parent
 
 from src.config import load_config
 from src.logger import get_logger
-from src.social_security import (
+from src.tax.social_security import (
     DEFAULT_CONCEPT_PATTERNS,
     add_manual_ss_entry,
     bank_export_kwargs,

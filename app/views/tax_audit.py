@@ -8,7 +8,7 @@ import streamlit as st
 
 from app.year_picker import year_input
 from src.database import load_audit_entries
-from src.tax_models import THRESHOLD_347_EUR
+from src.tax.tax_models import THRESHOLD_347_EUR
 
 _MODEL_LABELS = {
     "303": "Modelo 303 — IVA Trimestral",

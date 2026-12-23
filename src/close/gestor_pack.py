@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from src.classify.reclassify import reclassify_stored
 from src.close.context import (
     CloseContext,
     StepResult,
@@ -14,19 +15,18 @@ from src.close.context import (
     same_file,
     write_if_changed,
 )
+from src.core.exceptions import ReportAlreadyFrozenError
+from src.core.models import ClassifiedPayment
 from src.database import get_invoices
-from src.declared_reports import (
+from src.invoice_dedupe import flat_sweep_name
+from src.invoices.invoice_scanner import resolve_invoice_dir
+from src.payments.declared_reports import (
     declared_vs_live_drift,
     freeze_report,
     freeze_sent_report,
     get_declared_report,
 )
-from src.excel_exporter import create_excel_report, generate_report_filename
-from src.exceptions import ReportAlreadyFrozenError
-from src.invoice_dedupe import flat_sweep_name
-from src.invoice_scanner import resolve_invoice_dir
-from src.models import ClassifiedPayment
-from src.reclassify import reclassify_stored
+from src.payments.excel_exporter import create_excel_report, generate_report_filename
 from src.storage.runtime_files import copy_file, make_dirs, save_text
 
 PACK_INVOICES_DIR = "invoices"  # gestor-pack's copy of the quarter's ledger invoices, under the quarter folder

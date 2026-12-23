@@ -10,7 +10,7 @@ import streamlit as st
 
 from app.flash import flash, show_flash
 from src.logger import get_logger
-from src.tax_codes import TAX_TREATMENTS_IN
+from src.tax.tax_codes import TAX_TREATMENTS_IN
 from src.vendor_registry import (
     ACTIVITIES,
     ACTIVITY_IAE,

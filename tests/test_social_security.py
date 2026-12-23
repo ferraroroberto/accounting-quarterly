@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from src.database import init_db
-from src.social_security import (
+from src.tax.social_security import (
     DEFAULT_CONCEPT_PATTERNS,
     _matches_concept,
     _parse_amount,
@@ -122,7 +122,7 @@ class TestParseDate:
 
 # ---------------------------------------------------------------------------
 # Amount parsing — sign-flipped (debit → positive contribution) and locale-
-# aware (#189: shares src.numeric_parsing.parse_locale_number with invoice_ocr).
+# aware (#189: shares src.invoices.numeric_parsing.parse_locale_number with invoice_ocr).
 # ---------------------------------------------------------------------------
 
 class TestParseAmount:

@@ -29,8 +29,8 @@ from typing import BinaryIO, Iterable, Optional
 
 import pdfplumber
 
+from src.core.exceptions import StripeAutomationError
 from src.database import get_connection
-from src.exceptions import StripeAutomationError
 from src.logger import get_logger
 
 log = get_logger(__name__)

@@ -12,9 +12,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.core.models import Payment
 from src.database import init_db, load_classified_payments, upsert_payments
-from src.models import Payment
-from src.stripe_client import (
+from src.payments.stripe_client import (
     backfill_billing_details_from_raw_source,
     backfill_fee_split,
     fetch_charges,
@@ -71,7 +71,7 @@ def _fake_stripe_module(charges: list[SimpleNamespace]) -> SimpleNamespace:
 def patch_stripe(monkeypatch):
     def _patch(charges: list[SimpleNamespace]):
         fake = _fake_stripe_module(charges)
-        monkeypatch.setattr("src.stripe_client._get_stripe", lambda: fake)
+        monkeypatch.setattr("src.payments.stripe_client._get_stripe", lambda: fake)
         return fake
 
     return _patch
@@ -324,7 +324,7 @@ class TestBackfillFeeSplit:
     @pytest.fixture
     def refetch(self, monkeypatch):
         def _set(payments: list[Payment]) -> None:
-            monkeypatch.setattr("src.stripe_client.fetch_charges", lambda *a, **k: payments)
+            monkeypatch.setattr("src.payments.stripe_client.fetch_charges", lambda *a, **k: payments)
         return _set
 
     def test_fills_only_the_split_of_stored_rows(self, tmp_db, refetch):

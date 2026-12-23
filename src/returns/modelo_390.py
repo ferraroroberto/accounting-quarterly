@@ -60,8 +60,8 @@ from src.returns.modelo_303 import (
     nearest_spanish_rate,
     prorrata_pct,
 )
-from src.tax_data import load_app_config
-from src.tax_models import AuditEntry, Modelo303Result
+from src.tax.tax_data import load_app_config
+from src.tax.tax_models import AuditEntry, Modelo303Result
 
 log = get_logger(__name__)
 

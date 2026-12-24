@@ -9,6 +9,7 @@ import streamlit as st
 
 from app.invoice_table import invoice_display_frame
 from src.database import get_invoices
+from src.safe_files.safe_export import safe_frame
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -210,7 +211,7 @@ def _render_table_and_export(filtered: pd.DataFrame) -> None:
     st.dataframe(display_df, width="stretch", hide_index=True)
 
     # ── Export ────────────────────────────────────────────────────────────────
-    csv = display_df.to_csv(index=False).encode()
+    csv = safe_frame(display_df).to_csv(index=False).encode()
     st.download_button(
         "Download filtered CSV",
         data=csv,

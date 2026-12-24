@@ -61,7 +61,7 @@ def _render_347(pack: AnnualPack) -> None:
         st.warning(p.notes)
     if p.excluded:
         with st.expander(f"Excluded purchase invoices ({len(p.excluded)})"):
-            st.dataframe(pd.DataFrame(p.excluded), width="stretch", hide_index=True, key="ap_347_excluded")
+            st.dataframe(pd.DataFrame(p.excluded), width="stretch", hide_index=True, key="ap_347_excluded")  # security-exempt: a widget key, not a credential
 
 
 def _render_pl(pack: AnnualPack) -> None:

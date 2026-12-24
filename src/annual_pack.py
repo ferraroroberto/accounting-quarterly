@@ -14,7 +14,6 @@ No Streamlit here: the UI lives in ``app/views/annual_pack.py``.
 from __future__ import annotations
 
 import argparse
-import csv
 import io
 import sqlite3
 import sys
@@ -29,6 +28,7 @@ from src.returns.modelo_347 import (
     compute_modelo_347_purchases,
 )
 from src.returns.modelo_390 import MODELO390_LABELS, Modelo390Result, compute_modelo_390
+from src.safe_files.safe_export import safe_dict_writer
 from src.storage.runtime_files import make_dirs, save_text
 from src.tax.pl_by_activity import ACTIVITY_LABELS, PLByActivity, compute_pl_by_activity
 from src.tax.tax_data import load_app_config
@@ -96,7 +96,7 @@ def rows_pl(pack: AnnualPack) -> list[dict]:
 
 def _csv(rows: list[dict], columns: list[str]) -> str:
     buf = io.StringIO()
-    writer = csv.DictWriter(buf, fieldnames=columns, extrasaction="ignore", lineterminator="\n")
+    writer = safe_dict_writer(buf, fieldnames=columns, extrasaction="ignore", lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)
     return buf.getvalue()

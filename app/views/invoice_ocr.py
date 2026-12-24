@@ -24,6 +24,7 @@ from src.invoices.invoice_ingest import (
 )
 from src.logger import get_logger
 from src.payments.fx_rates import FX_CROSS_CHECK_THRESHOLD_PCT, STALE_TOLERANCE_DAYS
+from src.safe_files.safe_export import safe_frame
 from src.vendor_registry import load_registry
 
 log = get_logger(__name__)
@@ -295,7 +296,7 @@ def _render_all_records(all_invoices: list[dict]) -> None:
                 st.caption("Select rows to enable deletion.")
 
         with col_csv:
-            csv = df_display.drop(columns=["id"], errors="ignore").to_csv(index=False).encode()
+            csv = safe_frame(df_display.drop(columns=["id"], errors="ignore")).to_csv(index=False).encode()
             st.download_button(
                 "Download CSV",
                 data=csv,

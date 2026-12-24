@@ -14,7 +14,6 @@ No Streamlit here: the UI lives in ``app/views/annual_pack.py``.
 from __future__ import annotations
 
 import argparse
-import csv
 import io
 import sqlite3
 import sys

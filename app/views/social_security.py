@@ -15,6 +15,7 @@ ROOT = Path(__file__).parent.parent.parent
 
 from src.config import load_config
 from src.logger import get_logger
+from src.safe_files.safe_export import safe_frame
 from src.tax.social_security import (
     DEFAULT_CONCEPT_PATTERNS,
     add_manual_ss_entry,
@@ -323,7 +324,7 @@ def _render_payment_detail(df_all: pd.DataFrame, years_available: list) -> None:
     st.dataframe(df_display, width="stretch", hide_index=True)
 
     # CSV export
-    csv_bytes = df_display.to_csv(index=False).encode()
+    csv_bytes = safe_frame(df_display).to_csv(index=False).encode()
     st.download_button(
         "Download as CSV",
         data=csv_bytes,

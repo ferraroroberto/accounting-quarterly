@@ -1,6 +1,6 @@
 {
   "version": 1,
   "entries": [
-    {"key": "pip-audit:CVE-2026-137940:pillow", "file": "requirements.txt"}
+    {"key": "pip-audit:CVE-2026-137940:pillow", "file": "requirements.txt", "reason": "no fixed release exists (13.0.0, the latest, is affected); the flaw is in ImageMath integer division, which this repo never calls; remove when Pillow ships the fix"}
   ]
 }

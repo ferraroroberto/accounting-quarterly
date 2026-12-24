@@ -423,6 +423,7 @@ def _render_oss_return(year: int, quarter: int, bundle: dict[str, tuple[Any, str
 
     st.caption(f"Filing due: {calendar_deadline('OSS', year, quarter):%B %d, %Y}")
 
+    # security-exempt: country codes and numbers computed by the tax engine, no free text
     csv_data = pd.DataFrame([
         {"country": r.country, "base_eur": r.base_eur, "vat_rate": r.vat_rate,
          "vat_amount_eur": r.vat_amount_eur}

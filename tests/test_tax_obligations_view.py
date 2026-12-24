@@ -80,7 +80,7 @@ def test_save_computed_button_keeps_a_filed_period_filed(db_path, monkeypatch):
                         functools.partial(upsert_filing_status, db_path=db_path))
 
     at = AppTest.from_function(_save_computed_button).run()
-    at.button(key="btn_save_303_2025_1").click().run()
+    at.button(key="btn_save_303_2025_1").click().run()  # security-exempt: a widget key, not a credential
     assert not at.exception, at.exception
 
     assert _status_row(db_path)["status"] == "FILED"

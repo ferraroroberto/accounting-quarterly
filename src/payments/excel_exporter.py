@@ -16,6 +16,7 @@ from src.payments.aggregator import (
     calculate_grand_totals,
     calculate_regional_totals,
 )
+from src.safe_files.safe_export import safe_cell
 from src.storage.runtime_files import make_dirs
 
 log = get_logger(__name__)
@@ -35,7 +36,7 @@ _BORDER = Border(
 
 def _apply_header(ws, row_num: int, values: list[str]):
     for col, val in enumerate(values, 1):
-        cell = ws.cell(row=row_num, column=col, value=val)
+        cell = ws.cell(row=row_num, column=col, value=safe_cell(val))
         cell.fill = _HEADER_FILL
         cell.font = _HEADER_FONT
         cell.alignment = Alignment(horizontal="center", wrap_text=True)
@@ -46,7 +47,7 @@ def _apply_row(ws, row_num: int, values: list, is_total: bool = False, is_grand:
     fill = _GRAND_FILL if is_grand else (_TOTAL_FILL if is_total else _WHITE)
     font = _TOTAL_FONT if (is_total or is_grand) else _BODY_FONT
     for col, val in enumerate(values, 1):
-        cell = ws.cell(row=row_num, column=col, value=val)
+        cell = ws.cell(row=row_num, column=col, value=safe_cell(val))
         cell.fill = fill
         cell.font = font
         cell.border = _BORDER
@@ -170,7 +171,7 @@ def _write_import_sheet(ws, payments: list[ClassifiedPayment]):
             p.geo_rule,
         ]
         for col, val in enumerate(vals, 1):
-            cell = ws.cell(row=i, column=col, value=val)
+            cell = ws.cell(row=i, column=col, value=safe_cell(val))
             cell.font = _BODY_FONT
             cell.border = _BORDER
             if isinstance(val, float):

@@ -237,10 +237,9 @@ require_contract = true
 
 # fleet-ratchets update bot (project-scaffolding docs/ratchets/general/ratchets-package.md, "Update bot"):
 # a daily local job opens a bump pull request when a newer ratchets-v release is tagged.
-# auto_merge is the owner's switch; a major never merges itself.
+# A bump whose gate passes merges itself, a major included; any other stays open.
 [ratchets_update]
 enabled    = true
-auto_merge = false
 forge      = "github"
 remote     = "origin"
 base       = "main"
@@ -249,7 +248,6 @@ gate       = ["{python}", "-m", "fleet_ratchets.run_ratchets"]
 # Bumps the fleet-helpers pin; project-scaffolding's docs/helpers-package.md.
 [helpers_update]
 enabled    = true
-auto_merge = false
 forge      = "github"
 remote     = "origin"
 base       = "main"

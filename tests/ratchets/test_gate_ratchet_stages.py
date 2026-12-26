@@ -49,6 +49,16 @@ def test_the_gate_runs_the_start_here_ratchet_with_an_empty_baseline():
     assert json.loads(baseline.read_text(encoding="utf-8"))["hits"] == []
 
 
+@pytest.mark.parametrize("name", ["port_host", "clean_tree"])
+def test_the_gate_runs_the_enabled_machine_ratchet(name):
+    module = f"fleet_ratchets.{name}_ratchet"
+    stages = [line for line in _gate_stage_lines() if module in line]
+    assert len(stages) == 1
+    assert re.search(rf"&\s+\$py\s+-m\s+{re.escape(module)}\s*}}", stages[0])
+    config = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
+    assert config[f"{name}_ratchet"]["enabled"] is True
+
+
 def test_invoke_stage_fails_on_any_non_zero_exit():
     gate = GATE.read_text(encoding="utf-8")
     assert "$LASTEXITCODE -ne 0" in gate

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": "src/invoices/invoice_ocr.py", "counts": {"port-literal": 1, "hub-literal": 1}}
+  ]
+}

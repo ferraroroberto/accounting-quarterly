@@ -40,6 +40,10 @@ The doc-refs ratchet fails when `README.md`, `CLAUDE.md` or a file under `docs/`
 
 The dead-code ratchet fails when a new Python function, class or method appears that nothing in the repo refers to, beyond `.dead-code-ratchet-baseline.json`. Delete it or call it rather than baselining it; exit 3 also fails as not confirmed.
 
+The port-host ratchet fails when a script or code file gains a port, private host or local-hub literal beyond `.ratchets/port-host.json`. Read the value from ignored config or `.env` rather than baselining it; exit 3 fails as not confirmed.
+
+The clean tree ratchet renders the dashboard once (`scripts/clean_tree_smoke.py`: scratch database and logs, the sample config, no credentials, no outbound network) and fails when `git status` changes beyond `.ratchets/clean-tree.json`. Send runtime output to an ignored folder rather than baselining it; a smoke that cannot run (exit 3) fails as not confirmed.
+
 The start here ratchet fails when [`docs/start-here.md`](docs/start-here.md) or [`docs/quick-reference.md`](docs/quick-reference.md) is missing, this README stops linking the first, a step loses its `Check:` or `If it fails:` line, the closing **For an agent** block goes, or template text is left in either page. Fix the page rather than baselining it; exit 3 also fails as not confirmed.
 
 The request-budget ratchet fails when a fixed-rate browser poll that reaches the server, a poll under 2 s, an undeclared fast server loop, a directory walk in a request handler, a submit to the shared default pool or a web app without the request-timing middleware is new beyond `.request-budget-ratchet-baseline.json`. This Streamlit app serves no JavaScript of its own, so there is no poll helper or middleware to vendor and `scan-per-request` prints OFF (no `handler_dirs`). A loop that must run while nobody is viewing is declared under `[[request_budget.loops]]` in `.fleet.toml` with its reason; exit 3 also fails as not confirmed.

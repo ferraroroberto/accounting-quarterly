@@ -35,6 +35,8 @@ request_budget_ratchet_doc = { src = "docs/ratchets/web/request-budget-ratchet.m
 runtime_write_ratchet_doc = { src = "docs/ratchets/safety/runtime-write-ratchet.md", sha = "8720322", dest = "docs/ratchets/safety/runtime-write-ratchet.md" }
 static_ratchet_doc = { src = "docs/ratchets/code/static-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/static-ratchet.md" }
 structure_ratchet_doc = { src = "docs/ratchets/code/structure-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/structure-ratchet.md" }
+port_host_ratchet_doc = { src = "docs/ratchets/machine/port-host-ratchet.md", sha = "de45032", dest = "docs/ratchets/machine/port-host-ratchet.md" }
+clean_tree_ratchet_doc = { src = "docs/ratchets/machine/clean-tree-ratchet.md", sha = "de45032", dest = "docs/ratchets/machine/clean-tree-ratchet.md" }
 
 [docs_ratchet]
 enabled  = true
@@ -252,3 +254,23 @@ forge      = "github"
 remote     = "origin"
 base       = "main"
 gate       = ["{python}", "-m", "pytest", "-q", "tests", "--ignore=tests/e2e"]
+
+# [port_host_ratchet] -- fleet_ratchets.port_host_ratchet fails when a script or code file gains a
+# port, private host or local-hub literal beyond .ratchets/port-host.json. No `resolvers`: no file
+# in the repo owns port or host defaults. Exit 3 (not confirmed) fails the gate.
+# Mechanism: project-scaffolding docs/ratchets/machine/port-host-ratchet.md.
+[port_host_ratchet]
+enabled  = true
+baseline = ".ratchets/port-host.json"
+
+# [clean_tree_ratchet] -- fleet_ratchets.clean_tree_ratchet runs `smoke` and fails when `git status`
+# differs afterwards beyond .ratchets/clean-tree.json. scripts/clean_tree_smoke.py renders the page
+# once on a scratch database and log folder, with no credentials and no outbound network. Exit 3
+# (the smoke could not run) fails the gate.
+# Mechanism: project-scaffolding docs/ratchets/machine/clean-tree-ratchet.md.
+[clean_tree_ratchet]
+enabled      = true
+baseline     = ".ratchets/clean-tree.json"
+smoke        = ["{python}", "scripts/clean_tree_smoke.py"]
+data_dir_env = "CLEAN_TREE_DATA_DIR"
+timeout_s    = 120

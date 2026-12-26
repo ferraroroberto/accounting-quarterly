@@ -67,6 +67,13 @@
                          or hollow, or README.md not linking the first, beyond
                          .ratchets/start-here.json, fails. Whole tree, never routed;
                          a not-confirmed run (exit 3) fails, never a pass.
+      10d. port host ratchet - a port, private host or local-hub literal in a script or
+                         code file beyond .ratchets/port-host.json fails. Whole tree,
+                         never routed; exit 3 (not confirmed) fails, never a pass.
+      10e. clean tree ratchet - a path the start smoke (scripts/clean_tree_smoke.py) adds,
+                         changes or deletes, beyond .ratchets/clean-tree.json, fails.
+                         Never routed; exit 3 (the smoke could not run) fails, never
+                         a pass.
       11. pytest      - the unit suite, bracketed by the runtime write probe
                          (--snapshot before, --probe after): any untracked or ignored
                          file the tests left under a code folder fails
@@ -163,6 +170,10 @@ Invoke-Stage "glossary ratchet" { & $py -m fleet_ratchets.glossary_ratchet }
 Invoke-Stage "personal data ratchet" { & $py -m fleet_ratchets.personal_data_ratchet }
 # Not path-routed: a README edit can drop the link without touching either page.
 Invoke-Stage "start here ratchet" { & $py -m fleet_ratchets.start_here_ratchet }
+# Not path-routed: a port or host literal counts wherever it lands. Exit 3 fails here too.
+Invoke-Stage "port host ratchet" { & $py -m fleet_ratchets.port_host_ratchet }
+# Not path-routed: any module the page imports can write at start. Exit 3 (no smoke run) fails too.
+Invoke-Stage "clean tree ratchet" { & $py -m fleet_ratchets.clean_tree_ratchet }
 Invoke-Stage "security ratchet" { & $py -m fleet_ratchets.security_ratchet }
 # Runtime write probe, first half: what already sits untracked or ignored under
 # the code folders, so the probe after the tests names only what they wrote.

@@ -15,7 +15,8 @@
 ├── scripts/
 │   ├── close_quarter.py           # Quarter-close CLI over src/close/close_pipeline.py (see [close-quarter-cli.md](../quarter-close/close-quarter-cli.md))
 │   ├── clean_invoice_activity_type.py  # One-off: NULL the non-activity values old rows hold in invoices.activity_type (dry run by default, --apply writes)
-│   ├── verify-before-ship.ps1     # Pre-ship gate: byte-compile, static ratchet, comment ratchet (comments, docstrings, history phrases), conventions ratchet, docs ratchet, structure ratchet, instruction ratchet, doc-refs ratchet, dead-code ratchet, request budget ratchet, personal data ratchet, start here ratchet, pytest
+│   ├── clean_tree_smoke.py        # Disposable page render the clean tree ratchet runs: scratch database, no credentials or network
+│   ├── verify-before-ship.ps1     # Pre-ship gate: byte-compile, static ratchet, comment ratchet (comments, docstrings, history phrases), conventions ratchet, docs ratchet, structure ratchet, instruction ratchet, doc-refs ratchet, dead-code ratchet, request budget ratchet, personal data ratchet, start here ratchet, port host ratchet, clean tree ratchet, pytest
 ├── src/                           # Core business logic
 │   ├── config.py                  # Load/save config.json
 │   ├── database/                  # SQLite operations; __init__ re-exports every name, so `from src.database import ...` works

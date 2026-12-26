@@ -35,6 +35,8 @@ Each is a stage of `scripts/verify-before-ship.ps1` running a vendored script, c
 - `[personal_data_ratchet]`: `docs/ratchets/safety/personal-data-ratchet.md`. `LICENSE` alone is excluded; the baseline records findings already in the tree and only shrinks.
 - `[glossary_ratchet]`: `docs/ratchets/writing/glossary-ratchet.md`.
 - `[start_here_ratchet]`: `docs/ratchets/writing/start-here-ratchet.md`.
+- `[port_host_ratchet]`: `docs/ratchets/machine/port-host-ratchet.md`.
+- `[clean_tree_ratchet]`: `docs/ratchets/machine/clean-tree-ratchet.md`. The smoke is `scripts/clean_tree_smoke.py`.
 - `[security_ratchet]`: `docs/ratchets/safety/security-ratchet.md`. semgrep, pip-audit and gitleaks are isolated tools on `PATH`.
 ## Internal architecture
 

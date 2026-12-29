@@ -1,6 +1,6 @@
 """AppTest coverage for the Reconciliation tab (app/views/tax_validation.py).
 
-Regression intent from accounting-quarterly#78 is kept: a fresh clone has no
+Regression intent from #78 is kept: a fresh clone has no
 filed returns, and the tab must render guidance instead of crashing (the old
 summary row called `st.columns(0)`, which raises on the pinned streamlit).
 

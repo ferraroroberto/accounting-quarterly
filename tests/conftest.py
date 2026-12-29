@@ -117,6 +117,7 @@ def sample_rules():
                 "john doe": "OUTSIDE_EU",
             },
             "email_overrides": {
+                # personal-email-exempt: invented; the country ending is under test
                 "test@example.de": "EU_NOT_SPAIN",
             },
         },

@@ -274,3 +274,34 @@ baseline     = ".ratchets/clean-tree.json"
 smoke        = ["{python}", "scripts/clean_tree_smoke.py"]
 data_dir_env = "CLEAN_TREE_DATA_DIR"
 timeout_s    = 120
+
+# The gate on another machine (project-scaffolding docs/testing/remote-gate-hosts.md): this repo's gate
+# without PowerShell, whole suites whatever the diff. A `not_run` ratchet runs on the PC after the host's pass.
+# fleet-config sends no gate whose enabled ratchet is in neither list.
+[ci.remote_gate]
+python       = "3.14"
+requirements = ["requirements.txt"]
+commands     = [
+    ["python", "-m", "compileall", "-q", "app", "src", "scripts", "tests"],
+    ["python", "-m", "fleet_ratchets.docs_ratchet"],
+    ["python", "-m", "fleet_ratchets.structure_ratchet"],
+    ["python", "-m", "fleet_ratchets.instruction_ratchet"],
+    ["python", "-m", "fleet_ratchets.doc_refs_ratchet"],
+    ["python", "-m", "fleet_ratchets.dead_code_ratchet"],
+    ["python", "-m", "fleet_ratchets.static_ratchet"],
+    ["python", "-m", "fleet_ratchets.comment_ratchet"],
+    ["python", "-m", "fleet_ratchets.conventions_ratchet"],
+    ["python", "-m", "fleet_ratchets.runtime_write_ratchet"],
+    ["python", "-m", "fleet_ratchets.request_budget_ratchet"],
+    ["python", "-m", "fleet_ratchets.glossary_ratchet"],
+    ["python", "-m", "fleet_ratchets.start_here_ratchet"],
+    ["python", "-m", "fleet_ratchets.port_host_ratchet"],
+    ["python", "-m", "fleet_ratchets.clean_tree_ratchet"],
+    ["bash", "-c", "python -m fleet_ratchets.runtime_write_ratchet --snapshot $TMPDIR/runtime-write.json"],
+    ["python", "-m", "pytest", "-o", "faulthandler_timeout=120", "-o", "faulthandler_exit_on_timeout=true"],
+    ["bash", "-c", "python -m fleet_ratchets.runtime_write_ratchet --probe $TMPDIR/runtime-write.json"],
+]
+not_run      = [
+    "fleet_ratchets.personal_data_ratchet: its list of private terms never leaves the PC",
+    "fleet_ratchets.security_ratchet: its scanners are not on a host by default",
+]

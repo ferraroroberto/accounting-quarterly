@@ -171,7 +171,7 @@ def _legacy_modelo303_payload() -> str:
 
 
 class TestTaxSnapshotLegacyKeyDecoding:
-    """Covers accounting-quarterly#58: stale pre-rename Modelo 303 snapshot rows
+    """Covers #58: stale pre-rename Modelo 303 snapshot rows
     must not hard-crash the default Tax Obligations/Tax Validation view. The
     codec decodes both legacy key generations on read (no startup migration)."""
 

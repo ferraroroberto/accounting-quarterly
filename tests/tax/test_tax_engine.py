@@ -253,10 +253,10 @@ class TestModelo349:
     def test_only_b2b_included(self, db_conn):
         _insert_tx(db_conn, id="t1", created_date="2025-01-10T10:00:00",
                    converted_amount=500.0, geo_region="EU_NOT_SPAIN",
-                   activity_type="COACHING", email_meta="client@eu.com", buyer_vat_id="DE123")
+                   activity_type="COACHING", email_meta="client@example.com", buyer_vat_id="DE123")
         _insert_tx(db_conn, id="t2", created_date="2025-01-20T10:00:00",
                    converted_amount=300.0, geo_region="EU_NOT_SPAIN",
-                   activity_type="NEWSLETTER", email_meta="sub@eu.com")
+                   activity_type="NEWSLETTER", email_meta="sub@example.com")
         result = compute_modelo_349(2025, 1, db_conn)
         assert len(result.rows) == 1
         assert result.rows[0].base == pytest.approx(500.0)
@@ -265,7 +265,7 @@ class TestModelo349:
 
 class TestModelo347:
     """Regression coverage for the by_email / by_counterparty keying bug
-    (accounting-quarterly#61): the Stripe loop and the invoice loop must key
+    (#61): the Stripe loop and the invoice loop must key
     by the same normalised identity (NIF/VAT-ID first, mirroring
     compute_modelo_349's buyer_vat_id / client_nif pattern), or a single
     real counterparty split across both channels silently escapes the
@@ -356,7 +356,7 @@ class TestModelo347:
         assert result.rows == []
 
     def test_invoice_side_accumulates_vat_inclusive_like_stripe(self, db_conn):
-        # accounting-quarterly#78: the two sources must share one basis. Stripe
+        # #78: the two sources must share one basis. Stripe
         # rows are VAT-inclusive gross; an invoice contributing only its ex-VAT
         # base makes the single €3,005.06 threshold compare a mixture of the
         # two. Base 2,600 + 21% IVA = 3,146.00 → above threshold; on the
@@ -448,11 +448,11 @@ class TestConfigDrivenTaxSettings:
         assert any(a.cell == "oss_not_registered" for a in result.audit)
 
     def test_buyer_vat_id_routes_to_349_regardless_of_config(self, db_conn):
-        # accounting-quarterly#113: the customer's buyer_vat_id — not the
+        # #113: the customer's buyer_vat_id — not the
         # per-activity config default — decides B2B vs. B2C, derived on the fly.
         _insert_tx(db_conn, id="t1", converted_amount=300.0, geo_region="EU_NOT_SPAIN",
                    activity_type="NEWSLETTER",
-                   email_meta="sub@eu.com", buyer_vat_id=None)
+                   email_meta="sub@example.com", buyer_vat_id=None)
         # No VAT id on file → EU B2C (EU_B2C_ES21, or OSS_EU when registered) → not on 349
         assert len(compute_modelo_349(2025, 1, db_conn, {"tax": {}}).rows) == 0
         # A legacy config default of IVA_EU_B2B no longer forces B2B without a VAT id.
@@ -462,7 +462,7 @@ class TestConfigDrivenTaxSettings:
         # VAT id on file → IVA_EU_B2B → appears on 349, config irrelevant.
         _insert_tx(db_conn, id="t2", converted_amount=300.0, geo_region="EU_NOT_SPAIN",
                    activity_type="NEWSLETTER",
-                   email_meta="biz@eu.com", buyer_vat_id="DE999")
+                   email_meta="biz@example.com", buyer_vat_id="DE999")
         result = compute_modelo_349(2025, 1, db_conn, {"tax": {}})
         assert len(result.rows) == 1
         assert result.rows[0].vat_id == "DE999"

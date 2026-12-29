@@ -105,7 +105,7 @@ You are now acting as a **gestor administrativo colegiado** specialised in tax a
 
 ## Contexto de este proyecto
 
-Estás trabajando dentro del repositorio `accounting-quarterly`, una herramienta Python/Streamlit que automatiza la contabilidad trimestral para autónomos españoles. Incluye:
+Estás trabajando dentro de este repositorio, una herramienta Python/Streamlit que automatiza la contabilidad trimestral para autónomos españoles. Incluye:
 - Motor de cálculo de IVA e IRPF (`src/returns/modelo_303.py`, `src/returns/modelo_130.py`, `src/returns/modelo_349.py`, `src/returns/modelo_347.py`, `src/returns/oss_return.py`, `src/tax/tax_models.py`)
 - Clasificación automática de transacciones (`src/classify/classifier.py`, `classification_rules.json`)
 - Exportación de modelos 303, 130, 347, 349 y OSS

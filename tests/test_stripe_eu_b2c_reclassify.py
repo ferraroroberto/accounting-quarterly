@@ -135,6 +135,7 @@ class TestEuB2CSpanish21:
     def test_modelo_303_and_130_book_eu_b2c_at_21(self, db_path, conn, sample_rules):
         # An EUR newsletter charge from an EU consumer → EU_NOT_SPAIN via eur_newsletter_default.
         _store(db_path, [_payment("ch_eu1", "2025-02-10T10:00:00", 121.0,
+                                  # personal-email-exempt: invented; the country ending is under test
                                   email_meta="reader@example.at")], sample_rules)
         r303 = compute_modelo_303(2025, 1, conn, {"tax": {}})
         assert r303.c07_base == pytest.approx(100.0)
@@ -152,9 +153,10 @@ class TestEuB2CSpanish21:
         assert any(a.cell == "oss_not_registered" for a in oss.audit)
 
     def test_eu_coaching_without_vat_id_books_at_21_not_b2b(self, db_path, conn, sample_rules):
-        # Acceptance criterion (accounting-quarterly#113): an EU coaching sale
+        # Acceptance criterion (#113): an EU coaching sale
         # with no customer VAT id on file is 21% Spanish IVA, not B2B.
         _store(db_path, [_payment("ch_eu_coach", "2025-02-10T10:00:00", 121.0,
+                                  # personal-email-exempt: invented; the country ending is under test
                                   desc="Calendly coaching", email_meta="test@example.de")],
                sample_rules)
         r303 = compute_modelo_303(2025, 1, conn, {"tax": {}})
@@ -164,13 +166,15 @@ class TestEuB2CSpanish21:
         assert compute_modelo_349(2025, 1, conn, {"tax": {}}).rows == []
 
     def test_eu_coaching_with_vat_id_is_b2b_and_lists_on_349(self, db_path, conn, sample_rules):
-        # Acceptance criterion (accounting-quarterly#113): an EU coaching sale
+        # Acceptance criterion (#113): an EU coaching sale
         # with a customer VAT id on file is EU B2B, listed on Modelo 349 key S.
         rules = json.loads(json.dumps(sample_rules))
         rules["customer_vat_ids"] = {
+            # personal-email-exempt: invented; the country ending is under test
             "email_vat_ids": {"test@example.de": "DE123456789"}, "name_vat_ids": {},
         }
         _store(db_path, [_payment("ch_eu_coach_b2b", "2025-02-10T10:00:00", 500.0,
+                                  # personal-email-exempt: invented; the country ending is under test
                                   desc="Calendly coaching", email_meta="test@example.de")],
                rules)
 
@@ -578,6 +582,7 @@ class TestForeignCustomerWarning:
         return _payment("ch_w", "2026-01-10T10:00:00", 400.0, desc="Calendly coaching", **kw)
 
     def test_foreign_email_domain_on_eur_default_warns(self, sample_rules):
+        # personal-email-exempt: invented; the country ending is under test
         cp = classify_payment(self._coaching(email_meta="a@example.nl"), sample_rules)
         assert cp.geo_rule == "eur_default" and cp.geo_region == "SPAIN"
         warning = eur_default_foreign_warning(cp)
@@ -585,6 +590,7 @@ class TestForeignCustomerWarning:
 
     def test_email_in_description_and_card_country(self, sample_rules):
         p = _payment("ch_w", "2026-01-10T10:00:00", 400.0,
+                     # personal-email-exempt: invented; the country ending is under test
                      desc="Charge for a@example.nl artwork", card_country="NL")
         hint = foreign_customer_hint(p)
         assert "card country NL" in hint and "email domain .nl" in hint
@@ -608,6 +614,7 @@ class TestForeignCustomerWarning:
             "EUR charge classified SPAIN by eur_default, but billing country DE"
         )
 
+    # personal-email-exempt: invented; the country ending is under test
     @pytest.mark.parametrize("email", ["a@example.es", "a@example.com", "a@example.io", None])
     def test_spanish_or_generic_domain_does_not_warn(self, sample_rules, email):
         cp = classify_payment(self._coaching(email_meta=email, card_country="ES"), sample_rules)
@@ -615,6 +622,7 @@ class TestForeignCustomerWarning:
 
     def test_only_eur_default_rule_warns(self, sample_rules):
         # Override-matched row: the user already decided, no warning.
+        # personal-email-exempt: invented; the country ending is under test
         cp = classify_payment(self._coaching(email_meta="test@example.de"), sample_rules)
         assert cp.geo_rule.startswith("email_override")
         assert eur_default_foreign_warning(cp) is None
@@ -642,6 +650,7 @@ class TestEuB2CThreshold:
     def test_warns_at_80_percent(self, db_path, conn, sample_rules):
         self._newsletters(db_path, sample_rules, 2026, 1210.0, 7)  # base 7,000
         _store(db_path, [_payment("ch_big", "2026-03-20T10:00:00", 1210.0,
+                                  # personal-email-exempt: invented; the country ending is under test
                                   email_meta="reader@example.fr")], sample_rules)  # → 8,000
         t = compute_eu_b2c_threshold(2026, 1, conn, {"tax": {}})
         assert t.ytd_base_eur == pytest.approx(8000.0)
@@ -652,6 +661,7 @@ class TestEuB2CThreshold:
         self._newsletters(db_path, sample_rules, 2025, 1210.0, 9)  # 2025 base 9,000
         assert compute_eu_b2c_threshold(2026, 1, conn, {"tax": {}}).status == "OK"
         _store(db_path, [_payment("ch_2025_x", "2025-11-02T10:00:00", 2420.0,
+                                  # personal-email-exempt: invented; the country ending is under test
                                   email_meta="r@example.it")], sample_rules)  # 2025 → 11,000
         t = compute_eu_b2c_threshold(2026, 1, conn, {"tax": {}})
         assert t.previous_year_base_eur == pytest.approx(11000.0)

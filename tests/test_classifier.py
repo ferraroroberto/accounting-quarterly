@@ -85,6 +85,7 @@ class TestClassifyGeography:
         assert "name_override" in rule
 
     def test_email_override(self, sample_rules, sample_payment):
+        # personal-email-exempt: invented; the country ending is under test
         sample_payment.email_meta = "test@example.de"
         geo, rule = classify_geography(sample_payment, rules=sample_rules)
         assert geo == "EU_NOT_SPAIN"
@@ -222,13 +223,14 @@ class TestClassifyBatch:
 
 
 class TestCustomerVatId:
-    """accounting-quarterly#113: per-customer VAT id lookup that decides
+    """#113: per-customer VAT id lookup that decides
     whether an EU sale is B2B (reverse charge) or B2C (Spanish 21% / OSS)."""
 
     _RULES = {
         "activity_rules": [],
         "geographic_rules": {"defaults": {}, "geographic_overrides": {}, "email_overrides": {}},
         "customer_vat_ids": {
+            # personal-email-exempt: invented; the country ending is under test
             "email_vat_ids": {"biz@example.de": "DE123456789"},
             "name_vat_ids": {"acme gmbh": "DE999888777"},
         },
@@ -242,6 +244,7 @@ class TestCustomerVatId:
     def test_email_override_matches(self):
         p = Payment(id="c2", created_date="2025-01-15T10:00:00", converted_amount=10.0,
                     converted_amount_refunded=0.0, description="Calendly coaching", fee=0.0,
+                    # personal-email-exempt: invented; the country ending is under test
                     currency="eur", email_meta="biz@example.de")
         assert customer_vat_id(p, self._RULES) == "DE123456789"
 
@@ -254,6 +257,7 @@ class TestCustomerVatId:
     def test_email_override_wins_over_name_override(self):
         p = Payment(id="c4", created_date="2025-01-15T10:00:00", converted_amount=10.0,
                     converted_amount_refunded=0.0, description="Charge for Acme GmbH", fee=0.0,
+                    # personal-email-exempt: invented; the country ending is under test
                     currency="eur", email_meta="biz@example.de")
         assert customer_vat_id(p, self._RULES) == "DE123456789"
 
@@ -266,9 +270,11 @@ class TestCustomerVatId:
 
     def test_classify_payment_sets_buyer_vat_id(self, sample_rules):
         rules = dict(sample_rules)
+        # personal-email-exempt: invented; the country ending is under test
         rules["customer_vat_ids"] = {"email_vat_ids": {"biz@example.de": "DE123456789"}, "name_vat_ids": {}}
         p = Payment(id="c7", created_date="2025-01-15T10:00:00", converted_amount=10.0,
                     converted_amount_refunded=0.0, description="Calendly coaching", fee=0.0,
+                    # personal-email-exempt: invented; the country ending is under test
                     currency="eur", email_meta="biz@example.de")
         classified = classify_payment(p, rules)
         assert classified.buyer_vat_id == "DE123456789"

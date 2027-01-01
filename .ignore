@@ -1,18 +1,20 @@
 # BEGIN vendored-copies (generated from .fleet.toml [vendored]; edit the manifest, not this block)
-/docs/comment-ratchet.md
-/docs/conventions-ratchet.md
-/docs/dead-code-ratchet.md
-/docs/doc-refs-ratchet.md
-/docs/docs-ratchet.md
 /docs/fleet-glossary.md
-/docs/glossary-ratchet.md
-/docs/instruction-ratchet.md
-/docs/personal-data-ratchet.md
-/docs/request-budget-ratchet.md
-/docs/runtime-write-ratchet.md
-/docs/security-ratchet.md
-/docs/start-here-ratchet.md
-/docs/static-ratchet.md
-/docs/structure-ratchet.md
+/docs/ratchets/code/comment-ratchet.md
+/docs/ratchets/code/conventions-ratchet.md
+/docs/ratchets/code/dead-code-ratchet.md
+/docs/ratchets/code/static-ratchet.md
+/docs/ratchets/code/structure-ratchet.md
+/docs/ratchets/machine/clean-tree-ratchet.md
+/docs/ratchets/machine/port-host-ratchet.md
+/docs/ratchets/safety/personal-data-ratchet.md
+/docs/ratchets/safety/runtime-write-ratchet.md
+/docs/ratchets/safety/security-ratchet.md
+/docs/ratchets/web/request-budget-ratchet.md
+/docs/ratchets/writing/doc-refs-ratchet.md
+/docs/ratchets/writing/docs-ratchet.md
+/docs/ratchets/writing/glossary-ratchet.md
+/docs/ratchets/writing/instruction-ratchet.md
+/docs/ratchets/writing/start-here-ratchet.md
 /scripts/box_lock_gate.ps1
 # END vendored-copies

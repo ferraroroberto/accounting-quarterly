@@ -93,4 +93,4 @@ Vendor `docs/fleet-glossary.md` (manifest key `fleet_glossary`) first, then `scr
 
 ## Tests
 
-`tests/ratchets/glossary/test_glossary_ratchet.py`: entry parsing and each format problem, the casing variants, each strict rule, every mode on a throwaway git repository, exemptions, the not-confirmed exits, and this repository's own adoption. Its vocabulary is invented, so it uses no word the fleet glossary avoids.
+`tests/unit/ratchets/writing/test_glossary_ratchet.py`: entry parsing and each format problem, the casing variants, each strict rule, every mode on a throwaway git repository, exemptions, the not-confirmed exits, and this repository's own adoption. Its vocabulary is invented, so it uses no word the fleet glossary avoids.

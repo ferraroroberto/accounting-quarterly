@@ -12,8 +12,8 @@ depends_on  = ["local-llm-hub"]
 # Vendored byte-for-byte from project-scaffolding. sha = the source repo commit
 # the copy was taken from; /propagate-vendored hash-verifies + bumps.
 [vendored]
-security_ratchet_doc = { src = "docs/ratchets/safety/security-ratchet.md", sha = "895aa122f45cb7655427b0e9890beee7d8db6140", dest = "docs/ratchets/safety/security-ratchet.md" }
-start_here_ratchet_doc = { src = "docs/ratchets/writing/start-here-ratchet.md", sha = "8720322", dest = "docs/ratchets/writing/start-here-ratchet.md" }
+security_ratchet_doc = { src = "docs/ratchets/safety/security-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/safety/security-ratchet.md" }
+start_here_ratchet_doc = { src = "docs/ratchets/writing/start-here-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/writing/start-here-ratchet.md" }
 box_lock_gate = { src = "scripts/box_lock_gate.ps1", sha = "de5b351ecbc58f0908bc1cbdcdf76fd41f36005d", dest = "scripts/box_lock_gate.ps1" }
 
 # [docs_ratchet] -- the scaffold's docs ratchet. The gate (scripts/verify-before-ship.ps1)
@@ -22,19 +22,19 @@ box_lock_gate = { src = "scripts/box_lock_gate.ps1", sha = "de5b351ecbc58f0908bc
 # (issue reference, dated or changelog heading) beyond .docs-ratchet-baseline.json. A
 # check that cannot run (exit 3) is NOT CONFIRMED and fails, never a pass. Mechanism +
 # limits: project-scaffolding docs/ratchets/writing/docs-ratchet.md.
-fleet_glossary = { src = "docs/fleet-glossary.md", sha = "c1db5cbeafae0131e5fd1b8cc5288eaaf8f7af4a", dest = "docs/fleet-glossary.md" }
-comment_ratchet_doc = { src = "docs/ratchets/code/comment-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/comment-ratchet.md" }
-conventions_ratchet_doc = { src = "docs/ratchets/code/conventions-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/conventions-ratchet.md" }
-dead_code_ratchet_doc = { src = "docs/ratchets/code/dead-code-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/dead-code-ratchet.md" }
-doc_refs_ratchet_doc = { src = "docs/ratchets/writing/doc-refs-ratchet.md", sha = "8720322", dest = "docs/ratchets/writing/doc-refs-ratchet.md" }
-docs_ratchet_doc = { src = "docs/ratchets/writing/docs-ratchet.md", sha = "8720322", dest = "docs/ratchets/writing/docs-ratchet.md" }
-glossary_ratchet_doc = { src = "docs/ratchets/writing/glossary-ratchet.md", sha = "8720322", dest = "docs/ratchets/writing/glossary-ratchet.md" }
-instruction_ratchet_doc = { src = "docs/ratchets/writing/instruction-ratchet.md", sha = "8720322", dest = "docs/ratchets/writing/instruction-ratchet.md" }
-personal_data_ratchet_doc = { src = "docs/ratchets/safety/personal-data-ratchet.md", sha = "8720322", dest = "docs/ratchets/safety/personal-data-ratchet.md" }
-request_budget_ratchet_doc = { src = "docs/ratchets/web/request-budget-ratchet.md", sha = "8720322", dest = "docs/ratchets/web/request-budget-ratchet.md" }
-runtime_write_ratchet_doc = { src = "docs/ratchets/safety/runtime-write-ratchet.md", sha = "8720322", dest = "docs/ratchets/safety/runtime-write-ratchet.md" }
-static_ratchet_doc = { src = "docs/ratchets/code/static-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/static-ratchet.md" }
-structure_ratchet_doc = { src = "docs/ratchets/code/structure-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/structure-ratchet.md" }
+fleet_glossary = { src = "docs/fleet-glossary.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/fleet-glossary.md" }
+comment_ratchet_doc = { src = "docs/ratchets/code/comment-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/code/comment-ratchet.md" }
+conventions_ratchet_doc = { src = "docs/ratchets/code/conventions-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/code/conventions-ratchet.md" }
+dead_code_ratchet_doc = { src = "docs/ratchets/code/dead-code-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/code/dead-code-ratchet.md" }
+doc_refs_ratchet_doc = { src = "docs/ratchets/writing/doc-refs-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/writing/doc-refs-ratchet.md" }
+docs_ratchet_doc = { src = "docs/ratchets/writing/docs-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/writing/docs-ratchet.md" }
+glossary_ratchet_doc = { src = "docs/ratchets/writing/glossary-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/writing/glossary-ratchet.md" }
+instruction_ratchet_doc = { src = "docs/ratchets/writing/instruction-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/writing/instruction-ratchet.md" }
+personal_data_ratchet_doc = { src = "docs/ratchets/safety/personal-data-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/safety/personal-data-ratchet.md" }
+request_budget_ratchet_doc = { src = "docs/ratchets/web/request-budget-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/web/request-budget-ratchet.md" }
+runtime_write_ratchet_doc = { src = "docs/ratchets/safety/runtime-write-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/safety/runtime-write-ratchet.md" }
+static_ratchet_doc = { src = "docs/ratchets/code/static-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/code/static-ratchet.md" }
+structure_ratchet_doc = { src = "docs/ratchets/code/structure-ratchet.md", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "docs/ratchets/code/structure-ratchet.md" }
 port_host_ratchet_doc = { src = "docs/ratchets/machine/port-host-ratchet.md", sha = "de45032", dest = "docs/ratchets/machine/port-host-ratchet.md" }
 clean_tree_ratchet_doc = { src = "docs/ratchets/machine/clean-tree-ratchet.md", sha = "de45032", dest = "docs/ratchets/machine/clean-tree-ratchet.md" }
 

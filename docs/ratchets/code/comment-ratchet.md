@@ -128,7 +128,7 @@ Re-vendoring the script never breaks a repo that has not opted in: an absent `[c
    `exclude` globs are anchored at the repo root; `**/` means "any depth".
 3. Run `python scripts/comment_ratchet.py --init` and commit the baseline. Review it: the first baseline records all existing debt.
 4. Add a gate stage that runs `python scripts/comment_ratchet.py` and fails on any non-zero exit. The scaffold's `scripts/verify-before-ship.ps1` places it after the static ratchet and before `mypy`. **Do not path-route it**: a count needs the whole tree.
-5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` (the file at the repo root otherwise fails safe to the full browser suite) and a matching assertion in `tests/test_classify_e2e.py`.
+5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` (the file at the repo root otherwise fails safe to the full browser suite) and a matching assertion in `tests/unit/gate/test_classify_e2e.py`.
 
 The script spawns `git` with `CREATE_NO_WINDOW`, derived locally (it is vendor-verbatim, so it cannot import `src/no_window.py`).
 
@@ -140,4 +140,4 @@ A read-only dry run over a ~280-file Python/JS/CSS/PowerShell adopter (24 vendor
 
 ## Tests
 
-`tests/ratchets/test_comment_ratchet.py`: counting per language on fixture strings (including the strings, templates, regex literals, URLs and entities that must not count, and the two pinned limitations above), the docstring and phrase rules (each phrase and pattern, the broad shapes that must not count, per-repository patterns and their config errors, wrapping, separate baseline keys, off by default), scope and exclusions, and every mode and exit code on throwaway git repos. A missing prerequisite is a hard failure there, never `pytest.skip`. The scaffold's own gate stage doubles as the guard that its committed baseline is current.
+`tests/unit/ratchets/code/test_comment_ratchet.py`: counting per language on fixture strings (including the strings, templates, regex literals, URLs and entities that must not count, and the two pinned limitations above), the docstring and phrase rules (each phrase and pattern, the broad shapes that must not count, per-repository patterns and their config errors, wrapping, separate baseline keys, off by default), scope and exclusions, and every mode and exit code on throwaway git repos. A missing prerequisite is a hard failure there, never `pytest.skip`. The scaffold's own gate stage doubles as the guard that its committed baseline is current.

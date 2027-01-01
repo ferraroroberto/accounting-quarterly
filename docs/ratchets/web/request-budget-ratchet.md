@@ -83,6 +83,8 @@ Write `request-budget-exempt: <reason>` in a comment (`//`, `/* */` or `<!-- -->
 - **Never scanned:** test folders (`tests/`, `test/`), `node_modules`, `.venv`, `*.min.js`, the globs in `exclude`, and every `[vendored]` destination: a vendored copy's debt belongs to the repo it came from. The middleware import (RB6) is looked for in every tracked Python file outside tests and vendored copies, not only under `server_paths`.
 - A baseline file, this stage's or any other ratchet's, is JSON and never read.
 
+A per-change run judges the files the change touches against the merge base with `origin/main`, untracked files included, and everything when git cannot say. The [weekly sweep](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/ratchet-catalog.md#tiers) judges the whole tree.
+
 ## Exit codes
 
 | Exit | Meaning | Gate |
@@ -142,4 +144,4 @@ One `git ls-files` per run, then one pass over the in-scope files: on this scaff
 
 ## Tests
 
-`tests/ratchets/test_request_budget_ratchet.py`: a planted hit and the clean form for each rule, the exemption and bare-marker behaviour, every declaration a rule honours, each mode and exit code on throwaway git repos, the "not confirmed" exit, the standalone run with its sibling, and this repo's own table, catalogue entry and gate stage.
+`tests/unit/ratchets/web/test_request_budget_ratchet.py`: a planted hit and the clean form for each rule, the exemption and bare-marker behaviour, every declaration a rule honours, each mode and exit code on throwaway git repos, the "not confirmed" exit, the standalone run with its sibling, and this repo's own table, catalogue entry and gate stage.

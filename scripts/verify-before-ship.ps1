@@ -164,6 +164,7 @@ Invoke-Stage "doc-refs ratchet" { & $py -m fleet_ratchets.doc_refs_ratchet }
 # Not path-routed: deleting the last caller in one file strands a definition in another.
 Invoke-Stage "dead-code ratchet" { & $py -m fleet_ratchets.dead_code_ratchet }
 # Not path-routed: a loop or poll added in one file counts against the whole tree.
+Invoke-Stage "design lint ratchet" { & $py -m fleet_ratchets.design_lint_ratchet }
 Invoke-Stage "request budget ratchet" { & $py -m fleet_ratchets.request_budget_ratchet }
 Invoke-Stage "glossary ratchet" { & $py -m fleet_ratchets.glossary_ratchet }
 # Not path-routed: any tracked file can carry personal data. Exit 3 (no term list) fails here too.

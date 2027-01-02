@@ -311,3 +311,9 @@ not_run      = [
 python       = "3.14"
 requirements = ["requirements.txt"]
 unit         = ["tests"]
+
+# The gate holds the colours and fonts this app writes beside its Streamlit theme,
+# in the folders named here, to .ratchets/design-lint.json.
+[design_lint_ratchet]
+enabled   = true
+streamlit = ["app"]
